@@ -8,7 +8,7 @@ import feedparser
 from anthropic import Anthropic
 
 ROOT = Path(__file__).resolve().parent
-MODEL = "claude-haiku-5-5"
+MODEL = "deepseek-flash"
 PRICE_IN, PRICE_OUT = 0.10, 0.50      # 美元/百万词元（提示不超过10万词元时的价格）
 MONTHLY_BUDGET = 8.0                   # 当月估算花费达到此值后，不再调用模型
 MAX_NEW_PER_RUN = 120                  # 每次最多处理的新文章数
