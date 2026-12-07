@@ -169,7 +169,7 @@ def write_page(store, feeds):
 
 
 def run():
-    feeds, client, store = load_feeds(), Anthropic(), load_store()
+    feeds, client, store = load_feeds(), Anthropic(base_url="https://api.deepseek.com/anthropic", api_key=os.environ.get("ANTHROPIC_API_KEY")), load_store()
     since, cands = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=HOURS_BACK), []
     for f in feeds:
         try:
@@ -195,7 +195,7 @@ def check():
 
 
 def run_topic(q):
-    client, store, feeds = Anthropic(), load_store(), load_feeds()
+    client, store, feeds = Anthropic(base_url="https://api.deepseek.com/anthropic", api_key=os.environ.get("ANTHROPIC_API_KEY")), load_store(), load_feeds()
     r = client.messages.create(model=MODEL, max_tokens=400, system=TOPIC_SYS, messages=[{"role": "user", "content": q}])
     spend(store, r)
     m = re.search(r"\{.*\}", text_of(r), re.S)
