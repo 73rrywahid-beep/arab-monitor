@@ -1,0 +1,41 @@
+name: monitor
+on:
+  schedule:
+    # 以下为 UTC 时间，对应北京时间 8:00 / 14:00 / 19:00（日本时间用户见 README 说明修改）
+    - cron: "0 0 * * *"
+    - cron: "0 6 * * *"
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "主题检索（留空则执行常规抓取）"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: monitor
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Shanghai
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      TOPIC: ${{ github.event.inputs.topic }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run
+        run: |
+          if [ -n "$TOPIC" ]; then python monitor.py topic "$TOPIC"; else python monitor.py; fi
+      - name: Commit data
+        run: |
+          git config user.name "monitor-bot"
+          git config user.email "monitor-bot@users.noreply.github.com"
+          git add data.js store.json
+          git diff --cached --quiet || (git commit -m "update $(date +'%F %H:%M')" && git push)
