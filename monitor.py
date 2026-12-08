@@ -17,6 +17,21 @@ MAX_NEW_PER_RUN = 200                  # 每次最多处理的新文章数
 HOURS_BACK, BATCH = 72, 8
 PAGE_DAYS, STORE_DAYS = 10, 365
 UA = "Mozilla/5.0 (compatible; ArabMonitor/1.0)"
+import urllib.parse
+
+def clean_text(text):
+    if not text:
+        return ""
+    # 如果发现大面积的 URL 编码（比如 %D8），尝试解码
+    if text.count('%D') > 10 or text.count('%D8') > 5:
+        try:
+            text = urllib.parse.unquote(text)
+        except:
+            pass
+    # 过滤掉可能导致 JavaScript 崩溃的非法控制字符
+    text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]', '', text)
+    # 限制全文最大长度，防止 data.js 体积过大（保留前 8000 个字符足以翻译）
+    return text[:8000]
 LANG = {"ar": "阿拉伯语", "fr": "法语", "en": "英语", "de": "德语"}
 TOPICS = ["区域冲突", "外交与政策", "制裁与过渡", "能源与航运", "经济", "人道危机", "国际法与问责", "难民与移民", "安全反恐", "气候水资源", "区域观察"]
 ACTORS = ["美国", "欧盟", "英国", "法国", "德国", "北约"]
@@ -91,15 +106,17 @@ def read_feed(f, since):
             continue
         
         # 尝试抓取全文
-        full_text = ""
-        try:
-            downloaded = trafilatura.fetch_url(link)
-            if downloaded:
-                full_text = trafilatura.extract(downloaded) or ""
-        except Exception:
-            pass
+        # 尝试抓取全文并清洗
+full_text = ""
+try:
+    downloaded = trafilatura.fetch_url(link)
+    if downloaded:
+        full_text = trafilatura.extract(downloaded) or ""
+        full_text = clean_text(full_text)  # <--- 在这里调用清洗函数
+except Exception:
+    pass
 
-        out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, full=full_text, when=(t or dt.datetime.now(dt.timezone.utc)).isoformat()))
+out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, full=full_text, ...))
         
     return out, len(d.entries)
 
@@ -297,17 +314,19 @@ def write_page(store, feeds):
     briefing = store.get("briefing", {})
     
     # 组装数据
-    data = {
-        "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), 
-        "repo": os.environ.get("GITHUB_REPOSITORY", ""), 
-        "media": media, 
-        "items": items, 
-        "briefing": briefing
-    }
-    
-    # 写入文件
-    (ROOT / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False) + ";", encoding="utf-8")
+data = {
+    "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), 
+    "repo": os.environ.get("GITHUB_REPOSITORY", ""), 
+    "media": media, 
+    "items": items, 
+    "briefing": briefing
+}
 
+# 安全序列化，替换掉可能让 JS 崩溃的特殊行分隔符
+json_str = json.dumps(data, ensure_ascii=False)
+json_str = json_str.replace('\u2028', '').replace('\u2029', '')
+
+(ROOT / "data.js").write_text("window.DATA=" + json_str + ";", encoding="utf-8")
 
 def run():
     feeds, client, store = load_feeds(), Anthropic(base_url="https://api.deepseek.com/anthropic", api_key=os.environ.get("ANTHROPIC_API_KEY")), load_store()
