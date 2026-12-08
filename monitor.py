@@ -153,17 +153,38 @@ def llm(client, chunk, store):
 
 
 def process(client, store, cands, force_rel=False, tag=""):
-    seen = {re.sub(r"\W+", "", v["t"].lower()) for v in store["items"].values()}
-    new = []
+    # 【新增逻辑 1】：找出历史上因为降级而没能翻译的条目
+    untranslated = []
+    for k, v in store["items"].items():
+        # 如果中文标题(zh)和外文标题(t)一模一样，说明是降级入库的
+        if v.get("zh") == v.get("t"):
+            untranslated.append({
+                "id": k, "m": v["m"], "l": v["l"], "u": v["u"], 
+                "t": v["t"], "raw": v.get("s", ""), "when": v["ts"]
+            })
+    if untranslated:
+        print(f"发现 {len(untranslated)} 条历史未翻译数据，准备重新处理...")
+
+    # 【新增逻辑 2】：将打捞出的数据和最新抓取的合并
+    all_cands_dict = {c["id"]: c for c in untranslated}
     for c in cands:
         c["id"] = "H" + hashlib.sha1(c["u"].encode()).hexdigest()[:10]
+        all_cands_dict[c["id"]] = c  # 新抓取的如果和旧的重复，以新抓取的为准
+    cands = list(all_cands_dict.values())
+
+    # 【修改逻辑 3】：去重表只记录“已经成功翻译”的标题
+    seen = {re.sub(r"\W+", "", v["t"].lower()) for k, v in store["items"].items() if v.get("zh") != v.get("t")}
+    
+    new = []
+    for c in cands:
         key = re.sub(r"\W+", "", c["t"].lower())
-        if c["id"] in store["items"] or key in seen:
+        # 如果这条数据在数据库里，且已经翻译过了，跳过
+        if c["id"] in store["items"] and store["items"][c["id"]].get("zh") != store["items"][c["id"]].get("t"):
+            continue
+        if key in seen:
             continue
         seen.add(key)
         new.append(c)
-    new.sort(key=lambda x: x["when"], reverse=True)
-    new, added = new[:MAX_NEW_PER_RUN], 0
     
     for i in range(0, len(new), BATCH):
         if store["spend"].get(month(), 0) >= MONTHLY_BUDGET:
