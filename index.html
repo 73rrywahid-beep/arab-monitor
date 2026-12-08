@@ -184,92 +184,122 @@ document.addEventListener('DOMContentLoaded', function() {
             const response = await fetch(CF_WORKER_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/js
-    
 <body>
 <nav id="side"></nav>
 <main id="main"></main>
 <div id="tp"></div>
-<!-- 正常加载数据 -->
-<script src="data.js"></script>
-<!-- 如果加载失败，才使用默认值 -->
-<script>window.DATA=window.DATA||{updated:"尚未抓取",media:[],items:[]};</script>
+
+<!-- ================= 新闻详情与 AI 翻译弹窗 开始 ================= -->
+<div id="news-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
+    <div style="background: #fff; width: 100%; max-width: 800px; max-height: 90vh; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+        <div style="padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+            <h3 style="margin: 0; font-size: 16px; color: #0b1f33;">情报详情</h3>
+            <button id="close-modal-btn" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b; line-height: 1;">&times;</button>
+        </div>
+        <div style="padding: 20px; overflow-y: auto; flex: 1;">
+            <h1 id="modal-title" style="font-size: 20px; color: #0b1f33; margin-bottom: 10px; line-height: 1.4;"></h1>
+            <div id="modal-orig-title" style="font-size: 13px; color: #94a3b8; margin-bottom: 15px; font-style: italic;"></div>
+            <div id="modal-meta" style="font-size: 12px; color: #64748b; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px dashed #e2e8f0;"></div>
+            <div style="background: #e8f4ec; border-left: 3px solid #2f7d5f; padding: 15px; border-radius: 4px; margin-bottom: 20px;">
+                <strong style="color: #2f7d5f; font-size: 13px; display: block; margin-bottom: 5px;">📝 中文概要</strong>
+                <div id="modal-summary" style="font-size: 14px; color: #1e293b; line-height: 1.7;"></div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <a id="modal-orig-link" href="#" target="_blank" style="text-decoration: none; padding: 10px 20px; background: #f1f5f9; color: #334155; border-radius: 6px; font-size: 14px; font-weight: bold;">🔗 查看原文链接</a>
+                <button id="modal-translate-btn" style="padding: 10px 20px; background: #0b1f33; color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer;">🌐 阅读 AI 中文全文</button>
+            </div>
+            <div id="modal-translation-box" style="display: none; margin-top: 20px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 20px; border-radius: 6px;">
+                <div style="font-size: 12px; color: #64748b; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">✨ DeepSeek AI 翻译</div>
+                <div id="modal-translation-text" style="font-size: 14px; color: #1e293b; line-height: 1.8;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
-const RG={"马格里布":["摩洛哥","阿尔及利亚","突尼斯","利比亚"],"马什里克":["埃及","巴勒斯坦","黎巴嫩","叙利亚","约旦","伊拉克"],"海湾地区":["沙特阿拉伯","阿联酋","卡塔尔","科威特","也门"],"其他阿拉伯国家":["苏丹"]};
-const NOTE={"摩洛哥":"西撒哈拉议题、对欧能源与农业出口","阿尔及利亚":"对欧天然气供应、地区外交","突尼斯":"经济改革、地中海移民通道","利比亚":"政治分裂与石油设施安全","埃及":"苏伊士运河收入、加沙邻接议题","巴勒斯坦":"停火、人道援助与重建","黎巴嫩":"经济危机与边境安全","叙利亚":"过渡进程与制裁安排","约旦":"难民负担与地区调解","伊拉克":"驻军安排与能源出口","沙特阿拉伯":"能源政策与经济多元化","阿联酋":"投资与贸易枢纽","卡塔尔":"调解外交与天然气","科威特":"财政与议会事务","也门":"红海航运与人道局势","苏丹":"冲突与人道危机"};
-window.DATA = window.DATA || {media:[], items:[]};
-const MEDIA=DATA.media || []; 
-const N=DATA.items || [];
-function buildHot(){const g={};N.filter(n=>n.ev).forEach(n=>(g[n.ev]=g[n.ev]||[]).push(n));return Object.entries(g).sort((a,b)=>b[1].length-a[1].length).slice(0,6).map(([ev,l])=>{l.sort((a,b)=>a.d.localeCompare(b.d));return{n:ev,bg:l[0].s,pr:[...new Set(l.flatMap(n=>n.ac.concat([n.c])))].join("、")||"—",pg:l[l.length-1].s,tl:l.slice(-8).map(n=>[n.d,n.zh]),k:l.slice(-6).reverse().map(n=>n.id)}})}
-const HOT=buildHot();
-const POL=Object.fromEntries(["美国","欧盟","英国","法国","德国","北约"].map(k=>[k,"以下为涉及"+k+"的最新报道。行为体标签由模型依据标题与摘要标注，可能有遗漏。"]));
-const NOTICE=`<div class="card" style="margin-bottom:14px;border-left:4px solid var(--ac)">数据说明：由脚本按计划抓取公开媒体的订阅源，中文标题与概要由模型依据标题和订阅源摘要生成，未阅读全文，重要性与分类为模型评级，可能有疏漏，请以原文为准。热点事件由模型归并，尚在积累阶段时可能为空。</div>`;
-const V=[["overview","全球情报总览"],["db","全球新闻数据库"],["region","区域国别研究"],["hot","国际热点追踪"],["policy","欧美对阿政策监测"],["sources","媒体信源管理"],["brief","每日情报简报"]];
-const $=s=>document.querySelector(s),E=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const uniq=a=>[...new Set(a)];const DATES=uniq(N.map(n=>n.d)).sort().reverse();const TODAY=DATES[0];
-const cnt=(arr,f)=>{const m={};arr.forEach(x=>[].concat(f(x)).forEach(k=>m[k]=(m[k]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1])};
-const bars=l=>{const mx=Math.max(...l.map(x=>x[1]));return l.map(([k,v])=>`<div class="bar"><em>${E(k)}</em><i style="width:${v/mx*100}%;min-width:4px"></i><u>${v}</u></div>`).join("")};
-const item=n=>`<div class="news"><div class="meta"><span class="im im${n.im}">重要性 ${n.im}/5</span> ${E(n.m)} · ${E(n.d)} · ${E(n.c)}</div><div class="t" dir="auto"><a href="#item-${n.id}" style="color:inherit;text-decoration:none">${E(n.t)}</a></div><div class="z">${E(n.zh)}</div><div class="s muted">${E(n.s)}</div><div>${n.ac.map(a=>`<span class="tag">${a}</span>`).join("")}<span class="tag">${E(n.tp)}</span> <a href="#item-${n.id}">中文概要与详情 →</a> · <a href="${n.u}" target="_blank" rel="noopener">原文 ↗</a></div></div>`;
-let st={q:"",c:"",l:"",m:"",d:"",tp:""},rg="马格里布",hi=0,pa="美国",bd=TODAY,dark=null;
-function nav(){const cur=(location.hash.slice(1)||"overview").replace(/^item-.*/,"db");$("#side").innerHTML=`<h1>阿拉伯世界<br>全球媒体情报监测系统</h1><small>Arab World Media Intelligence</small>`+V.map(v=>`<a href="#${v[0]}" class="${v[0]==cur?"on":""}">${v[1]}</a>`).join("")+`<div class="demo">数据由脚本定时抓取公开媒体订阅源；中文概要由模型生成，请以原文为准。</div>`}
-function head(t,x=""){return `<div class="top"><h2>${t} <span class="badge" style="background:#e3f1e6;color:#1f5a30;border-color:#9bc7a6">真实来源 · 更新于 ${DATA.updated}</span></h2><div>${x}<button onclick="tg()">切换明暗</button></div></div>`}
-function detail(id){const n=N.find(x=>x.id==id);if(!n)return head("未找到条目")+`<p>条目不存在。</p>`;const md=MEDIA.find(m=>m[0]==n.m)||[];const tr="https://translate.google.com/translate?sl=auto&tl=zh-CN&u="+encodeURIComponent(n.u);const rel=N.filter(x=>x.id!=n.id&&(x.c==n.c||x.tp==n.tp)).slice(0,3);
-return head("报道详情",`<a class="btn" href="#db">← 返回数据库</a>`)+`<div class="card"><div class="meta">${E(n.m)} · ${E(n.d)} · ${E(n.c)} · ${E(n.l)} · <span class="im im${n.im}">重要性 ${n.im}/5</span></div><h2 dir="auto" style="font-size:19px;margin:8px 0">${E(n.t)}</h2><div style="margin-bottom:12px">${E(n.zh)}</div><h3>中文概要</h3><p>${E(n.s)}</p><h3>要点</h3><ul>${n.kp.map(k=>`<li>${E(k)}</li>`).join("")}</ul><h3>信源与可信度</h3><p><span class="tag">${E(md[3]||"")}</span>${E(md[1]||"")} · ${E(md[2]||"")}。${E(md[5]||"")}</p><p class="muted">概要由模型依据标题与订阅源摘要生成，未阅读全文，请以原文为准。</p><h3>相关报道</h3>${rel.map(item).join("")||"<p class='muted'>暂无</p>"}<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)"><a class="btn p" href="${n.u}" target="_blank" rel="noopener">查看原文 ↗</a><a class="btn" href="${tr}" target="_blank" rel="noopener">全文中文翻译（网页机器翻译）↗</a><p class="muted" style="font-size:12px">全文翻译由 Google 翻译网页服务生成，仅供参考；付费墙或限制访问的页面可能无法翻译，请以原文为准。</p></div></div>`}
-function tg(){dark=!(dark===null?matchMedia("(prefers-color-scheme:dark)").matches:dark);document.documentElement.dataset.theme=dark?"dark":"light"}
-function overview(){const t=N.filter(n=>n.d==TODAY);return head("全球情报总览",`<span class="muted">数据日期 ${TODAY}</span>`)+NOTICE+`<div class="grid g4"><div class="card kpi"><b>${t.length}</b><span>今日新闻数量</span></div><div class="card kpi"><b>${N.length}</b><span>库内新闻总量</span></div><div class="card kpi"><b>${uniq(N.map(n=>n.c)).length}</b><span>覆盖国家</span></div><div class="card kpi"><b>${N.filter(n=>n.im>=4).length}</b><span>高重要性事件</span></div></div>
-<div class="grid g3" style="margin-top:14px"><div class="card"><h3>重点国家（按新闻量）</h3>${bars(cnt(N,n=>n.c).slice(0,7))}</div><div class="card"><h3>热点议题</h3>${bars(cnt(N,n=>n.tp))}</div><div class="card"><h3>语言分布</h3>${bars(cnt(N,n=>n.l))}<h3 style="margin-top:14px">点击议题进入数据库</h3>${uniq(N.map(n=>n.tp)).map(x=>`<span class="tag c" onclick="jump('tp','${x}')">${x}</span>`).join("")}</div></div>
-<div class="card" style="margin-top:14px"><h3>重要事件（重要性 ≥ 4）</h3>${N.filter(n=>n.im>=4).sort((a,b)=>b.im-a.im||b.d.localeCompare(a.d)).map(item).join("")}</div>`}
-function jump(k,v){st={q:"",c:"",l:"",m:"",d:"",tp:""};st[k]=v;location.hash="db";go()}
-function db(){const o=(k,arr)=>`<select data-k="${k}"><option value="">${{c:"全部国家",l:"全部语言",m:"全部媒体",d:"全部日期",tp:"全部议题"}[k]}</option>${arr.map(x=>`<option ${st[k]==x?"selected":""}>${E(x)}</option>`).join("")}</select>`;
-$("#main").innerHTML=head("全球新闻数据库")+`<div class="filters"><input data-k="q" placeholder="关键词搜索（标题、摘要、媒体）" value="${E(st.q)}">${o("c",uniq(N.map(n=>n.c)).sort())}${o("l",uniq(N.map(n=>n.l)))}${o("m",uniq(N.map(n=>n.m)))}${o("d",DATES)}${o("tp",uniq(N.map(n=>n.tp)))}<button onclick="st={q:'',c:'',l:'',m:'',d:'',tp:''};db()">重置</button></div><div class="card"><div id="cnt" class="muted" style="margin-bottom:6px"></div><div id="list"></div></div>`;
-document.querySelectorAll("[data-k]").forEach(e=>e.oninput=()=>{st[e.dataset.k]=e.value;draw()});draw()}
-function draw(){const q=st.q.trim().toLowerCase();const r=N.filter(n=>(!q||(n.t+n.zh+n.s+n.m+(n.q||"")).toLowerCase().includes(q))&&(!st.c||n.c==st.c)&&(!st.l||n.l==st.l)&&(!st.m||n.m==st.m)&&(!st.d||n.d==st.d)&&(!st.tp||n.tp==st.tp)).sort((a,b)=>b.d.localeCompare(a.d)||b.im-a.im);$("#cnt").textContent=`共 ${r.length} 条结果（真实报道，更新于 ${DATA.updated}）`;$("#list").innerHTML=r.map(item).join("")||`<p class="muted">没有符合条件的新闻。</p>`}
-function region(){const cs=RG[rg];return head("区域国别研究")+`<div class="tabs">${Object.keys(RG).map(k=>`<button class="${k==rg?"on":""}" onclick="rg='${k}';go()">${k}</button>`).join("")}</div><div class="grid g3">${cs.map(c=>{const l=N.filter(n=>n.c==c);return `<div class="card"><h3>${c}</h3><div class="muted" style="margin-bottom:8px">关注点：${NOTE[c]}</div><div>新闻 <b>${l.length}</b> 条 · 最高重要性 <b>${l.length?Math.max(...l.map(n=>n.im)):"–"}</b></div><div style="margin:8px 0">${uniq(l.map(n=>n.tp)).map(x=>`<span class="tag">${x}</span>`).join("")}</div>${l.slice(0,1).map(n=>`<div class="muted" dir="auto">${E(n.zh)}</div>`).join("")}<button style="margin-top:8px" onclick="jump('c','${c}')">查看全部新闻</button></div>`}).join("")}</div>`}
-function hot(){const h=HOT[hi];if(!h)return head("国际热点追踪")+"<p>暂无事件，等待抓取积累。</p>";return head("国际热点追踪")+`<div class="tabs">${HOT.map((x,i)=>`<button class="${i==hi?"on":""}" onclick="hi=${i};go()">${x.n}</button>`).join("")}</div><div class="grid g2"><div class="card"><h3>事件背景</h3><p>${h.bg}</p><h3>最新进展</h3><p>${h.pg}</p><h3>参与方</h3>${h.pr.split("、").map(p=>`<span class="tag">${p}</span>`).join("")}</div><div class="card"><h3>时间线</h3><div class="tl">${h.tl.map(t=>`<div><b>${t[0]}</b><br>${t[1]}</div>`).join("")}</div></div></div><div class="card" style="margin-top:14px"><h3>相关报道</h3>${h.k.map(k=>item(N.find(n=>n.id==k))).join("")}</div>`}
-function policy(){const l=N.filter(n=>n.ac.includes(pa));return head("欧美对阿政策监测")+`<div class="tabs">${Object.keys(POL).map(k=>`<button class="${k==pa?"on":""}" onclick="pa='${k}';go()">${k}（${N.filter(n=>n.ac.includes(k)).length}）</button>`).join("")}</div><div class="grid g2"><div class="card"><h3>${pa}：政策取向摘要</h3><p>${POL[pa]}</p><p class="muted">以上为基于所列报道的概括，并非完整政策文本；条目为空表示本轮检索未发现相关报道。</p></div><div class="card"><h3>涉及国家与议题</h3>${bars(cnt(l,n=>n.c))}<div>${uniq(l.map(n=>n.tp)).map(x=>`<span class="tag">${x}</span>`).join("")}</div></div></div><div class="card" style="margin-top:14px"><h3>${pa}相关报道（${l.length}）</h3>${l.sort((a,b)=>b.d.localeCompare(a.d)).map(item).join("")}</div>`}
-function sources(){return head("媒体信源管理")+`<div class="card scroll"><table><tr><th>媒体名称</th><th>国家/机构</th><th>语言</th><th>类型</th><th>权威等级</th><th>官方网站</th><th>库内报道</th><th>说明</th></tr>${MEDIA.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td><td>${m[6]||"英语"}</td><td>${m[2]}</td><td>${m[3]}</td><td><a href="${m[4]}" target="_blank" rel="noopener">${m[4].replace("https://","")}</a></td><td>${N.filter(n=>n.m==m[0]).length}</td><td>${m[5]}</td></tr>`).join("")}</table></div><p class="muted">一级：政府与国际组织一手文件；二级：主流新闻机构；三级：智库、NGO、专业媒体。等级为编辑判断，仅供研判参考。</p>`}
-function brief() {
-    // 检查后端是否生成了综合分析研判
-    const bf = DATA.briefing;
-    const l = N.filter(n => n.d == bd).sort((a, b) => b.im - a.im);
-    
-    let html = head("每日情报简报", `<select onchange="bd=this.value;go()">${DATES.map(d=>`<option ${d==bd?"selected":""}>${d}</option>`).join("")}</select> `);
-    
-    // 如果存在 briefing 数据，优先展示
-    if (bf && bf.overview) {
-        html += `
-        <div class="card" style="margin-bottom:14px; background:#f8fafc; border-left:4px solid var(--nv);">
-            <h3 style="margin-bottom:12px; border-bottom:none; font-size:16px;">📊 AI 综合分析研判</h3>
-            <div style="margin-bottom:20px;">
-                <h4 style="color:var(--ac); font-size:14px; margin:0 0 6px;">🌐 情况概述</h4>
-                <p style="margin:0; line-height:1.7; font-size:13.5px;">${bf.overview}</p>
-            </div>
-            <div style="margin-bottom:20px; background:#fff; padding:12px; border-radius:6px; border:1px solid var(--bd);">
-                <h4 style="color:#b4322a; font-size:14px; margin:0 0 6px;">🇨🇳 对中国影响</h4>
-                <p style="margin:0; line-height:1.7; font-size:13.5px;">${bf.china_impact}</p>
-            </div>
-            <div style="margin-bottom:15px;">
-                <h4 style="color:#b7791f; font-size:14px; margin:0 0 6px;">🔮 下一步发展可能</h4>
-                <p style="margin:0; line-height:1.7; font-size:13.5px;">${bf.outlook}</p>
-            </div>
-            <div style="border-top:1px dashed var(--bd); padding-top:10px; font-size:12px; color:var(--mu);">
-                <strong>📚 综合信源：</strong> ${(bf.key_sources || []).join(' · ')}
-            </div>
-        </div>`;
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('news-modal');
+    const closeBtn = document.getElementById('close-modal-btn');
+    const translateBtn = document.getElementById('modal-translate-btn');
+    const CF_WORKER_URL = "https://tiny-snowflake-e369.73rrywahid.workers.dev/";
+    let currentFullText = "";
+
+    closeBtn.onclick = () => { modal.style.display = 'none'; };
+    modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+
+    document.body.addEventListener('click', function(e) {
+        const a = e.target.closest('a');
+        if (!a) return;
+        if (a.closest('#news-modal')) return; 
+        const href = a.getAttribute('href');
+        if (href && href.startsWith('http') && window.DATA && window.DATA.items) {
+            const item = window.DATA.items.find(i => i.u === href || i.link === href);
+            if (item) {
+                e.preventDefault();
+                openModal(item);
+            }
+        }
+    });
+
+    function openModal(item) {
+        modal.style.display = 'flex';
+        document.getElementById('modal-title').innerText = item.zh || item.t;
+        document.getElementById('modal-orig-title').innerText = (item.zh && item.zh !== item.t) ? item.t : '';
+        let metaHtml = `<span>${item.m || '未知媒体'}</span> · <span>${item.c || '未分类'}</span> · <span>${item.d || ''}</span>`;
+        if (item.tp) metaHtml += ` · <span style="background:#e2e8f0; padding:2px 6px; border-radius:4px;">${item.tp}</span>`;
+        document.getElementById('modal-meta').innerHTML = metaHtml;
+        document.getElementById('modal-summary').innerText = item.s || '暂无中文概要。';
+        
+        const origLinkBtn = document.getElementById('modal-orig-link');
+        origLinkBtn.onclick = function(e) {
+            e.preventDefault();
+            if (item.u) window.open(item.u, '_blank');
+        };
+        
+        currentFullText = item.full || "";
+        const transBox = document.getElementById('modal-translation-box');
+        transBox.style.display = 'none';
+        
+        if (!currentFullText || currentFullText.length < 50) {
+            translateBtn.style.display = 'none';
+            if (!document.getElementById('no-full-hint')) {
+                const hint = document.createElement('span');
+                hint.id = 'no-full-hint';
+                hint.style.cssText = 'color: #b4453c; font-size: 13px; margin-left: 5px; vertical-align: middle; font-weight: bold;';
+                hint.innerText = '⚠️ 目标网站限制抓取全文，请直接查看原文';
+                translateBtn.parentNode.appendChild(hint);
+            } else {
+                document.getElementById('no-full-hint').style.display = 'inline-block';
+            }
+        } else {
+            translateBtn.style.display = 'inline-block';
+            translateBtn.innerText = '🌐 阅读 AI 中文全文';
+            translateBtn.disabled = false;
+            if (document.getElementById('no-full-hint')) {
+                document.getElementById('no-full-hint').style.display = 'none';
+            }
+        }
     }
-    
-    // 无论有没有综合分析，下面都展示当天的新闻列表
-    html += `<div class="card"><h3>${bd} 关联新闻 · 高重要性 ${l.filter(n=>n.im>=4).length} 条</h3>${l.map(item).join("")}</div>`;
-    
-    return html;
-}
-function go(){nav();const v=location.hash.slice(1)||"overview";if(v=="db")return db();if(v.startsWith("item-")){$("#main").innerHTML=detail(v.slice(5));return}const f={overview,region,hot,policy,sources,brief}[v]||overview;$("#main").innerHTML=f()}
-const TPL={ar:["阿拉伯语","ar","SA"],fr:["法语","fr","FR"],en:["英语","en","US"]};
-function tpInit(){const t=$("#tp");t.innerHTML=`<div id="tpp" hidden><b>主题检索</b><input id="tpq" placeholder="输入主题，如：红海 / الحوثي / Liban"><div id="tpr" class="muted" style="font-size:12.5px">输入后按回车。库内检索即时生效；联网检索请用下方链接。</div></div><button id="tpb" class="on">🔎 主题检索</button>`;$("#tpb").onclick=()=>{const p=$("#tpp");p.hidden=!p.hidden;if(!p.hidden)$("#tpq").focus()};$("#tpq").onkeydown=e=>{if(e.key=="Enter")tpGo()}}
-function tpGo(){const q=$("#tpq").value.trim();if(!q)return;const l=q.toLowerCase();const hit=N.filter(n=>(n.t+n.zh+n.s+n.m+n.c+n.kp.join()+(n.q||"")).toLowerCase().includes(l));const links=Object.values(TPL).map(v=>`<a href="https://news.google.com/search?q=${encodeURIComponent(q)}&hl=${v[1]}&gl=${v[2]}" target="_blank" rel="noopener">Google 新闻（${v[0]}）↗</a>`).join("<br>");
-$("#tpr").innerHTML=`库内命中 <b>${hit.length}</b> 条 <button id="tpj">在数据库查看</button><div>${hit.slice(0,3).map(n=>`<div><a href="#item-${n.id}">${E(n.zh)}</a></div>`).join("")}</div><div style="margin-top:6px">联网检索：<br>${links}</div>${DATA.repo?`<div style="margin-top:6px"><a href="https://github.com/${DATA.repo}/actions/workflows/monitor.yml" target="_blank" rel="noopener">在 GitHub 运行主题检索 ↗</a><br><span class="muted">点 Run workflow，在 topic 框填入主题，约 2 到 3 分钟后刷新本页。</span></div>`:""}<button id="tpc" style="margin-top:6px">复制主题文字</button>`;
-$("#tpj").onclick=()=>{st={q:q,c:"",l:"",m:"",d:"",tp:""};location.hash="db";go()};
-$("#tpc").onclick=()=>{const m=q;try{navigator.clipboard.writeText(m).then(()=>{$("#tpc").textContent="已复制主题"},()=>{$("#tpc").textContent="复制失败，请手动输入"})}catch(e){$("#tpc").textContent="复制失败，请手动输入"}}}
-tpInit();addEventListener("hashchange",()=>{go();scrollTo(0,0)});go();
-</script>
-</body>
-</html>
+
+    translateBtn.onclick = async function() {
+        if (!currentFullText || currentFullText.length < 50) return;
+        this.disabled = true;
+        this.innerText = '翻译中...';
+        const transBox = document.getElementById('modal-translation-box');
+        const transText = document.getElementById('modal-translation-text');
+        transBox.style.display = 'block';
+        transText.innerHTML = "⏳ 正在调用 DeepSeek 进行全文翻译，请稍候...";
+
+        try {
+            const response = await fetch(CF_WORKER_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: currentFullText })
+            });
+            const data = await response.json();
+            if (data.translated) {
+                transText.innerHTML = data.translated.replace(/\n/g, '<br><br>');
+                this.style.display = 'none';
+            } else {
+                transText.innerHTML = `<span style="color:red;">翻译失败：${data.error || '未知错误'}</span>`;
+                this.i
