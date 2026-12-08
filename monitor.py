@@ -307,13 +307,9 @@ def write_page(store, feeds):
     cut = (dt.datetime.now() - dt.timedelta(days=PAGE_DAYS)).strftime("%Y-%m-%d")
     items = sorted([i for i in store["items"].values() if i["d"] >= cut], key=lambda x: x["ts"], reverse=True)
     
-    # 生成媒体列表
     media = [[f["n"], f["c"], f["ty"], f["t"], "https://" + urllib.parse.urlparse(f["u"]).netloc, f.get("note", ""), LANG.get(f["l"], f["l"])] for f in feeds]
-    
-    # 读取综合分析简报
     briefing = store.get("briefing", {})
     
-    # 组装数据
     data = {
         "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), 
         "repo": os.environ.get("GITHUB_REPOSITORY", ""), 
@@ -322,13 +318,14 @@ def write_page(store, feeds):
         "briefing": briefing
     }
     
-    # 安全序列化
+    # ========= 必须保留这两行 =========
     json_str = json.dumps(data, ensure_ascii=False)
     json_str = json_str.replace('\u2028', '').replace('\u2029', '')
+    # ==================================
     
-    # 同时生成 data.js 和安全的 data.json
-(ROOT / "data.js").write_text("window.DATA=" + json_str + ";", encoding="utf-8")
-(ROOT / "data.json").write_text(json_str, encoding="utf-8")
+    # 写入文件
+    (ROOT / "data.js").write_text("window.DATA=" + json_str + ";", encoding="utf-8")
+    (ROOT / "data.json").write_text(json_str, encoding="utf-8")
 
 def run():
     feeds, client, store = load_feeds(), Anthropic(base_url="https://api.deepseek.com/anthropic", api_key=os.environ.get("ANTHROPIC_API_KEY")), load_store()
