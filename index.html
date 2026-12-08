@@ -189,7 +189,9 @@ document.addEventListener('DOMContentLoaded', function() {
 <nav id="side"></nav>
 <main id="main"></main>
 <div id="tp"></div>
-<script>document.write('<script src="data.js?t='+Date.now()+'"><\/script>')</script>
+<!-- 正常加载数据 -->
+<script src="data.js"></script>
+<!-- 如果加载失败，才使用默认值 -->
 <script>window.DATA=window.DATA||{updated:"尚未抓取",media:[],items:[]};</script>
 <script>
 const RG={"马格里布":["摩洛哥","阿尔及利亚","突尼斯","利比亚"],"马什里克":["埃及","巴勒斯坦","黎巴嫩","叙利亚","约旦","伊拉克"],"海湾地区":["沙特阿拉伯","阿联酋","卡塔尔","科威特","也门"],"其他阿拉伯国家":["苏丹"]};
