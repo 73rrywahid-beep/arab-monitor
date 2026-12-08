@@ -105,18 +105,17 @@ def read_feed(f, since):
         if f.get("f") and not KW.search(title + " " + raw):
             continue
         
-        # 尝试抓取全文
         # 尝试抓取全文并清洗
-full_text = ""
-try:
-    downloaded = trafilatura.fetch_url(link)
-    if downloaded:
-        full_text = trafilatura.extract(downloaded) or ""
-        full_text = clean_text(full_text)  # <--- 在这里调用清洗函数
-except Exception:
-    pass
+        full_text = ""
+        try:
+            downloaded = trafilatura.fetch_url(link)
+            if downloaded:
+                full_text = trafilatura.extract(downloaded) or ""
+                full_text = clean_text(full_text)
+        except Exception:
+            pass
 
-out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, full=full_text, when=(t or dt.datetime.now(dt.timezone.utc)).isoformat()))
+        out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, full=full_text, when=(t or dt.datetime.now(dt.timezone.utc)).isoformat()))
         
     return out, len(d.entries)
 
