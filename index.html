@@ -105,8 +105,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // 【核心逻辑】拦截所有对新闻原文链接的点击
     // 这样你不需要去改你原本的列表渲染代码
     document.body.addEventListener('click', function(e) {
-        const a = e.target.closest('a');
-        if (!a) return;
+    const a = e.target.closest('a');
+    if (!a) return;
+    
+    // 如果是弹窗内部的链接，直接放行，不再拦截
+    if (a.closest('#news-modal')) return; 
         
         const href = a.getAttribute('href');
         // 如果点击的是外链，且能在 data.js 里找到对应的新闻
@@ -121,31 +124,55 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    function openModal(item) {
-        modal.style.display = 'flex';
-        
-        // 填充数据
-        document.getElementById('modal-title').innerText = item.zh || item.t;
-        document.getElementById('modal-orig-title').innerText = (item.zh && item.zh !== item.t) ? item.t : '';
-        
-        // 拼装元数据
-        let metaHtml = `<span>${item.m || '未知媒体'}</span> · <span>${item.c || '未分类'}</span> · <span>${item.d || ''}</span>`;
-        if (item.tp) metaHtml += ` · <span style="background:#e2e8f0; padding:2px 6px; border-radius:4px;">${item.tp}</span>`;
-        document.getElementById('modal-meta').innerHTML = metaHtml;
-        
-        document.getElementById('modal-summary').innerText = item.s || '暂无中文概要。';
-        document.getElementById('modal-orig-link').href = item.u || item.link;
-        
-        // 获取全文数据
-        currentFullText = item.full || "";
-        
-        // 重置翻译状态
-        document.getElementById('modal-translation-box').style.display = 'none';
-        document.getElementById('modal-translation-text').innerHTML = '';
-        translateBtn.style.display = 'inline-block';
-        translateBtn.innerText = '🌐 阅读 AI 中文全文';
-        translateBtn.disabled = false;
+  function openModal(item) {
+    modal.style.display = 'flex';
+    
+    // 填充数据
+    document.getElementById('modal-title').innerText = item.zh || item.t;
+    document.getElementById('modal-orig-title').innerText = (item.zh && item.zh !== item.t) ? item.t : '';
+    
+    let metaHtml = `<span>${item.m || '未知媒体'}</span> · <span>${item.c || '未分类'}</span> · <span>${item.d || ''}</span>`;
+    if (item.tp) metaHtml += ` · <span style="background:#e2e8f0; padding:2px 6px; border-radius:4px;">${item.tp}</span>`;
+    document.getElementById('modal-meta').innerHTML = metaHtml;
+    
+    document.getElementById('modal-summary').innerText = item.s || '暂无中文概要。';
+    
+    // 修复原文跳转：使用 window.open 强制在新标签页打开
+    const origLinkBtn = document.getElementById('modal-orig-link');
+    origLinkBtn.onclick = function(e) {
+        e.preventDefault();
+        if (item.u) window.open(item.u, '_blank');
+    };
+    
+    // 获取全文数据
+    currentFullText = item.full || "";
+    
+    const transBtn = document.getElementById('modal-translate-btn');
+    const transBox = document.getElementById('modal-translation-box');
+    transBox.style.display = 'none';
+    
+    // 核心逻辑：如果没有全文，隐藏 AI 按钮，并给出提示
+    if (!currentFullText || currentFullText.length < 50) {
+        transBtn.style.display = 'none';
+        // 在按钮旁边插入一个提示
+        if (!document.getElementById('no-full-hint')) {
+            const hint = document.createElement('span');
+            hint.id = 'no-full-hint';
+            hint.style.cssText = 'color: #b4453c; font-size: 13px; margin-left: 10px; vertical-align: middle;';
+            hint.innerText = '（该媒体限制抓取全文，请点击上方查看原文）';
+            transBtn.parentNode.appendChild(hint);
+        } else {
+            document.getElementById('no-full-hint').style.display = 'inline-block';
+        }
+    } else {
+        transBtn.style.display = 'inline-block';
+        transBtn.innerText = '🌐 阅读 AI 中文全文';
+        transBtn.disabled = false;
+        if (document.getElementById('no-full-hint')) {
+            document.getElementById('no-full-hint').style.display = 'none';
+        }
     }
+  }
 
     // 点击翻译按钮
     translateBtn.onclick = async function() {
