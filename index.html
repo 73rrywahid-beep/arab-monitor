@@ -5,66 +5,133 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>阿拉伯世界全球媒体情报监测系统</title>
 <style>
-:root{--bg:#eef1f5;--pn:#fff;--bd:#d9dee6;--tx:#17212f;--mu:#667386;--nv:#12304f;--ac:#2b5d95;--sb:#0c2036;--st:#cfd8e4;--hi:#b4322a}
-body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.55 -apple-system,"PingFang SC",sans-serif;display:flex}
-#side{width:216px;background:var(--sb);color:var(--st);padding:18px 12px;height:100vh;position:fixed;box-sizing:border-box}
-#side h1{font-size:15px;color:#fff;margin:0 6px 20px}
-#side a{display:block;padding:10px;color:var(--st);text-decoration:none;font-size:14px;border-left:3px solid transparent;cursor:pointer}
-#side a.on{background:#1b3c60;color:#fff;border-left-color:#6fa5e0}
-#main{margin-left:216px;padding:20px;width:calc(100% - 216px);box-sizing:border-box}
-@media (max-width:768px){
-  body{flex-direction:column}
-  #side{width:100%;height:auto;position:static;display:flex;overflow-x:auto;padding:10px}
-  #side h1{display:none}
-  #side a{white-space:nowrap;border-left:none;border-bottom:3px solid transparent}
-  #side a.on{border-left:none;border-bottom-color:#6fa5e0}
-  #main{margin-left:0;width:100%;padding:12px}
+:root{
+  --bg:#eef1f5; --pn:#fff; --bd:#d9dee6; --tx:#17212f; --mu:#667386;
+  --nv:#12304f; --ac:#2b5d95; --sb:#0c2036; --st:#cfd8e4; --hi:#b4322a;
+  --md:#b7791f; --lo:#5b7083; --tg:#e6ecf4;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
 }
-.card{background:var(--pn);border:1px solid var(--bd);border-radius:6px;padding:16px;margin-bottom:16px}
-.card h3{margin:0 0 12px;font-size:15px;color:var(--nv);border-bottom:1px solid var(--bd);padding-bottom:8px}
-.news{padding:12px 0;border-bottom:1px solid var(--bd)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a1320; --pn:#101d2e; --bd:#22344b; --tx:#e3e9f1; --mu:#8b9bb0;
+    --nv:#9cc0ee; --ac:#5f95d3; --sb:#07111d; --tg:#18283d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a1320; --pn:#101d2e; --bd:#22344b; --tx:#e3e9f1; --mu:#8b9bb0;
+  --nv:#9cc0ee; --ac:#5f95d3; --sb:#07111d; --tg:#18283d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--ac)}
+#side{position:fixed;left:0;top:0;bottom:0;width:216px;background:var(--sb);color:var(--st);padding:18px 12px;overflow:auto}
+#side h1{font-size:15px;line-height:1.4;margin:0 6px 4px;color:#fff;letter-spacing:.5px}
+#side small{display:block;margin:0 6px 16px;color:#8fa3ba;font-size:11px}
+#side a{display:block;padding:9px 10px;margin:2px 0;border-radius:5px;color:var(--st);text-decoration:none;font-size:13.5px;border-left:3px solid transparent}
+#side a:hover{background:#16314e}
+#side a.on{background:#1b3c60;color:#fff;border-left-color:#6fa5e0}
+#side .demo{margin:16px 6px 0;padding:8px;border:1px dashed #c9a24a;color:#e3c46f;font-size:11px;border-radius:5px}
+#main{margin-left:216px;padding:18px 24px 40px;max-width:1400px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.top h2{margin:0;font-size:20px;color:var(--nv)}
+.badge{display:inline-block;background:#fff4d6;color:#7a5200;border:1px solid #e3c46f;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:700;letter-spacing:.5px}
+button,select,input{font:inherit;color:var(--tx)}
+button,.btn{background:var(--pn);border:1px solid var(--bd);border-radius:5px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.on{background:var(--nv);color:#fff;border-color:var(--nv)}
+:root[data-theme="dark"] button.on{color:#07111d}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--pn);border:1px solid var(--bd);border-radius:6px;padding:14px}
+.card h3{margin:0 0 10px;font-size:14px;color:var(--nv);border-bottom:1px solid var(--bd);padding-bottom:7px}
+.kpi b{display:block;font-size:28px;color:var(--nv);line-height:1.1}
+.kpi span{color:var(--mu);font-size:12px}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12.5px}
+.bar i{display:block;height:9px;background:var(--ac);border-radius:2px}
+.bar em{font-style:normal;width:84px;flex:none}
+.bar u{text-decoration:none;color:var(--mu);width:22px}
+.tag{display:inline-block;background:var(--tg);color:var(--nv);padding:0 7px;border-radius:3px;font-size:11.5px;margin:0 4px 3px 0}
+.tag.c{cursor:pointer}
+.tag.c:hover{background:var(--ac);color:#fff}
+.im{font-weight:700;font-size:11px;padding:0 6px;border-radius:3px;color:#fff;background:var(--lo)}
+.im5,.im4{background:var(--hi)}
+.im3{background:var(--md)}
+.news{padding:10px 0;border-bottom:1px solid var(--bd)}
 .news:last-child{border:0}
-.news .t{font-weight:600;font-size:15px;margin-bottom:4px}
-.news .meta{color:var(--mu);font-size:12px;margin-bottom:6px}
-.news .s{color:#444;font-size:13px}
-.tag{display:inline-block;background:#e6ecf4;color:var(--nv);padding:1px 6px;border-radius:3px;font-size:11px;margin-right:4px}
-#modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:999;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
-.modal-box{background:#fff;width:100%;max-width:700px;max-height:90vh;border-radius:8px;overflow-y:auto;padding:20px;position:relative}
-.close-btn{position:absolute;right:15px;top:15px;background:none;border:none;font-size:24px;cursor:pointer;color:#888}
-.btn{padding:8px 16px;border-radius:4px;text-decoration:none;font-size:14px;cursor:pointer;border:none;display:inline-block}
-.btn-primary{background:var(--nv);color:#fff}
-.btn-outline{background:#f1f5f9;color:#333}
+.news .t{font-weight:600;font-size:14px;margin:2px 0}
+.news .z{color:var(--tx)}
+.news .meta{color:var(--mu);font-size:12px}
+.news .s{margin:3px 0;font-size:13px}
+.filters{display:grid;grid-template-columns:2fr repeat(5,1fr) auto;gap:8px;margin-bottom:12px}
+.filters input,.filters select{padding:6px 8px;border:1px solid var(--bd);border-radius:5px;background:var(--pn);min-width:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{color:var(--mu);font-weight:600;font-size:12px;background:var(--bg)}
+.tl{border-left:2px solid var(--ac);margin-left:6px;padding-left:14px}
+.tl div{margin-bottom:10px;position:relative}
+.tl div:before{content:"";position:absolute;left:-20px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.tl b{color:var(--nv)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.scroll{overflow-x:auto}
+.muted{color:var(--mu)}
+@media (max-width:900px){
+  #side{position:static;width:auto;display:flex;gap:4px;overflow-x:auto;align-items:center;padding:8px}
+  #side h1,#side small,#side .demo{display:none}
+  #side a{white-space:nowrap;border-left:0}
+  #main{margin:0;padding:12px}
+  .g4,.g3,.g2{grid-template-columns:1fr 1fr}
+  .filters{grid-template-columns:1fr 1fr}
+}
+@media (max-width:560px){.g4,.g3,.g2{grid-template-columns:1fr}}
+a.btn{text-decoration:none;display:inline-block;margin:0 8px 6px 0;color:var(--tx)}
+a.btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card ul{margin:0 0 8px;padding-left:20px}
+#tp{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:20;text-align:right}
+#tpp{background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:8px;width:290px;max-width:calc(100vw - 28px);text-align:left;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+#tpp input{width:100%;padding:6px 8px;margin:6px 0;border:1px solid var(--bd);border-radius:5px;background:var(--pn)}
+#tpp a{display:inline-block;margin:2px 0}
+#tpp[hidden]{display:none}
 </style>
 </head>
 <body>
 
-<!-- 错误捕获器：一旦代码报错，直接在这里显示红字 -->
 <div id="error-box" style="display:none; background:#ffe5e5; color:#b4322a; padding:20px; font-size:16px; font-weight:bold; position:fixed; top:0; left:0; width:100%; z-index:9999;"></div>
 
 <nav id="side"></nav>
 <main id="main"><div style="text-align:center;padding:50px;color:#888;">正在加载数据，请稍候...</div></main>
+<div id="tp"></div>
 
-<div id="modal">
-  <div class="modal-box">
-    <button class="close-btn" onclick="document.getElementById('modal').style.display='none'">✖</button>
-    <h2 id="m-title" style="margin-top:0"></h2>
-    <div id="m-orig" style="color:#888;font-size:13px;font-style:italic;margin-bottom:12px"></div>
-    <div id="m-meta" style="font-size:12px;color:#666;margin-bottom:16px"></div>
-    <div style="background:#e8f4ec;border-left:3px solid #2f7d5f;padding:12px;margin-bottom:20px">
-      <b>📝 中文概要：</b><span id="m-summary"></span>
+<div id="news-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
+  <div style="background: #fff; width: 100%; max-width: 800px; max-height: 90vh; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+    <div style="padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+      <h3 style="margin: 0; font-size: 16px; color: #0b1f33;">情报详情</h3>
+      <button id="close-modal-btn" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b; line-height: 1;">&times;</button>
     </div>
-    <div style="display:flex;gap:10px">
-      <a id="m-link" href="#" target="_blank" class="btn btn-outline">🔗 查看原文</a>
-      <button id="m-trans-btn" class="btn btn-primary">🌐 AI 全文翻译</button>
-    </div>
-    <div id="m-trans-box" style="display:none;margin-top:20px;background:#f8fafc;padding:16px;border-radius:6px">
-      <div style="font-size:12px;color:#666;margin-bottom:8px;border-bottom:1px solid #ddd;padding-bottom:8px">✨ DeepSeek 翻译</div>
-      <div id="m-trans-text" style="line-height:1.8;font-size:14px"></div>
+    <div style="padding: 20px; overflow-y: auto; flex: 1;">
+      <h1 id="modal-title" style="font-size: 20px; color: #0b1f33; margin-bottom: 10px; line-height: 1.4;"></h1>
+      <div id="modal-orig-title" style="font-size: 13px; color: #94a3b8; margin-bottom: 15px; font-style: italic;"></div>
+      <div id="modal-meta" style="font-size: 12px; color: #64748b; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px dashed #e2e8f0;"></div>
+      <div style="background: #e8f4ec; border-left: 3px solid #2f7d5f; padding: 15px; border-radius: 4px; margin-bottom: 20px;">
+        <strong style="color: #2f7d5f; font-size: 13px; display: block; margin-bottom: 5px;">📝 中文概要</strong>
+        <div id="modal-summary" style="font-size: 14px; color: #1e293b; line-height: 1.7;"></div>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <a id="modal-orig-link" href="#" target="_blank" style="text-decoration: none; padding: 10px 20px; background: #f1f5f9; color: #334155; border-radius: 6px; font-size: 14px; font-weight: bold;">🔗 查看原文链接</a>
+        <button id="modal-translate-btn" style="padding: 10px 20px; background: #0b1f33; color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer;">🌐 阅读 AI 中文全文</button>
+      </div>
+      <div id="modal-translation-box" style="display: none; margin-top: 20px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 20px; border-radius: 6px;">
+        <div style="font-size: 12px; color: #64748b; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">✨ DeepSeek AI 翻译</div>
+        <div id="modal-translation-text" style="font-size: 14px; color: #1e293b; line-height: 1.8;"></div>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- 加载数据 -->
 <script src="data.js"></script>
 <script>
 // 捕获所有 JS 报错
@@ -80,118 +147,232 @@ if (typeof window.DATA === 'undefined' || !window.DATA.items) {
   document.getElementById('error-box').innerHTML = '❌ 严重错误：未能成功加载 data.js，请检查该文件是否存在且格式正确。';
 }
 
+const RG={"马格里布":["摩洛哥","阿尔及利亚","突尼斯","利比亚"],"马什里克":["埃及","巴勒斯坦","黎巴嫩","叙利亚","约旦","伊拉克"],"海湾地区":["沙特阿拉伯","阿联酋","卡塔尔","科威特","也门"],"其他阿拉伯国家":["苏丹"]};
+const NOTE={"摩洛哥":"西撒哈拉议题、对欧能源与农业出口","阿尔及利亚":"对欧天然气供应、地区外交","突尼斯":"经济改革、地中海移民通道","利比亚":"政治分裂与石油设施安全","埃及":"苏伊士运河收入、加沙邻接议题","巴勒斯坦":"停火、人道援助与重建","黎巴嫩":"经济危机与边境安全","叙利亚":"过渡进程与制裁安排","约旦":"难民负担与地区调解","伊拉克":"驻军安排与能源出口","沙特阿拉伯":"能源政策与经济多元化","阿联酋":"投资与贸易枢纽","卡塔尔":"调解外交与天然气","科威特":"财政与议会事务","也门":"红海航运与人道局势","苏丹":"冲突与人道危机"};
+
+const MEDIA = (window.DATA && window.DATA.media) || [];
 const N = (window.DATA && window.DATA.items) || [];
-const DATES = [...new Set(N.map(n => n.d))].sort().reverse();
-const TODAY = DATES[0] || "";
+const $ = s => document.querySelector(s);
 const E = s => String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uniq = a => [...new Set(a)];
+const DATES = uniq(N.map(n => n.d)).sort().reverse();
+const TODAY = DATES[0] || "";
+const V = [["overview","全球情报总览"],["db","全球新闻数据库"],["region","区域国别研究"],["hot","国际热点追踪"],["policy","欧美对阿政策监测"],["sources","媒体信源管理"],["brief","每日情报简报"]];
+const NOTICE = `<div class="card" style="margin-bottom:14px;border-left:4px solid var(--ac)">数据说明：由脚本按计划抓取公开媒体的订阅源，中文标题与概要由模型生成，重要性与分类为模型评级，请以原文为准。</div>`;
+const cnt = (arr, f) => { const m = {}; arr.forEach(x => [].concat(f(x)).forEach(k => m[k] = (m[k] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+const bars = l => { if (!l.length) return ""; const mx = Math.max(...l.map(x => x[1])); return l.map(([k, v]) => `<div class="bar"><em>${E(k)}</em><i style="width:${v / mx * 100}%;min-width:4px"></i><u>${v}</u></div>`).join(""); };
+
+const item = n => `<div class="news"><div class="meta"><span class="im im${n.im}">重要性 ${n.im}/5</span> ${E(n.m)} · ${E(n.d)} · ${E(n.c)}</div><div class="t" dir="auto"><a href="${n.u}" style="color:inherit;text-decoration:none">${E(n.t)}</a></div><div class="z">${E(n.zh)}</div><div class="s muted">${E(n.s)}</div><div>${n.ac.map(a => `<span class="tag">${a}</span>`).join("")}<span class="tag">${E(n.tp)}</span> · <a href="${n.u}" target="_blank" rel="noopener">原文 ↗</a></div></div>`;
+
+let st = {q: "", c: "", l: "", m: "", d: "", tp: ""}, rg = "马格里布", hi = 0, pa = "美国", bd = TODAY, dark = null;
+
+function buildHot() {
+  const g = {};
+  N.filter(n => n.ev).forEach(n => (g[n.ev] = g[n.ev] || []).push(n));
+  return Object.entries(g).sort((a, b) => b[1].length - a[1].length).slice(0, 6).map(([ev, l]) => {
+    l.sort((a, b) => a.d.localeCompare(b.d));
+    return {n: ev, bg: l[0].s, pr: [...new Set(l.flatMap(n => n.ac.concat([n.c])))].join("、") || "—", pg: l[l.length - 1].s, tl: l.slice(-8).map(n => [n.d, n.zh]), k: l.slice(-6).reverse().map(n => n.id)};
+  });
+}
+const HOT = buildHot();
+const POL = Object.fromEntries(["美国", "欧盟", "英国", "法国", "德国", "北约"].map(k => [k, "以下为涉及" + k + "的最新报道。"]));
 
 function nav() {
-  const v = location.hash.replace('#', '') || 'overview';
-  document.getElementById('side').innerHTML = `<h1>全球情报监测</h1>` +
-    `<a href="#overview" class="${v==='overview'?'on':''}">1. 全球总览</a>` +
-    `<a href="#brief" class="${v==='brief'?'on':''}">2. 情报简报</a>` +
-    `<a href="#db" class="${v==='db'?'on':''}">3. 新闻数据库</a>`;
+  const cur = (location.hash.slice(1) || "overview").replace(/^item-.*/, "db");
+  $("#side").innerHTML = `<h1>阿拉伯世界<br>全球媒体情报监测系统</h1><small>Arab World Media Intelligence</small>` + V.map(v => `<a href="#${v[0]}" class="${v[0] == cur ? "on" : ""}">${v[1]}</a>`).join("") + `<div class="demo">数据由脚本定时抓取；中文概要由模型生成，请以原文为准。</div>`;
 }
 
-function item(n) {
-  return `<div class="news">
-    <div class="meta"><span class="tag">${E(n.tp)}</span> ${E(n.m)} · ${E(n.d)} · ${E(n.c)}</div>
-    <div class="t"><a href="${n.u}" style="color:inherit;text-decoration:none">${E(n.t)}</a></div>
-    <div class="s">${E(n.s)}</div>
-  </div>`;
+function head(t, x = "") { return `<div class="top"><h2>${t} <span class="badge" style="background:#e3f1e6;color:#1f5a30;border-color:#9bc7a6">真实来源 · 更新于 ${window.DATA.updated || '未知'}</span></h2><div>${x}<button onclick="tg()">切换明暗</button></div></div>`; }
+
+function detail(id) {
+  const n = N.find(x => x.id == id);
+  if (!n) return head("未找到条目") + `<p>条目不存在。</p>`;
+  return head("报道详情", `<a class="btn" href="#db">← 返回数据库</a>`) + `<div class="card"><div class="meta">${E(n.m)} · ${E(n.d)} · ${E(n.c)} · <span class="im im${n.im}">重要性 ${n.im}/5</span></div><h2 dir="auto" style="font-size:19px;margin:8px 0">${E(n.t)}</h2><div style="margin-bottom:12px">${E(n.zh)}</div><h3>中文概要</h3><p>${E(n.s)}</p><h3>要点</h3><ul>${(n.kp || []).map(k => `<li>${E(k)}</li>`).join("")}</ul><div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)"><a class="btn p" href="${n.u}" target="_blank" rel="noopener">查看原文 ↗</a></div></div>`;
 }
 
-function renderOverview() {
-  return `<div class="card"><h3>情报总览</h3>
-    <p>当前库内新闻：<b>${N.length}</b> 条，最近更新：<b>${window.DATA.updated || '未知'}</b></p>
-  </div>
-  <div class="card"><h3>最新收录</h3>${N.slice(0, 10).map(item).join('')}</div>`;
+function tg() { dark = !(dark === null ? matchMedia("(prefers-color-scheme:dark)").matches : dark); document.documentElement.dataset.theme = dark ? "dark" : "light"; }
+
+function overview() {
+  const t = N.filter(n => n.d == TODAY);
+  return head("全球情报总览", `<span class="muted">数据日期 ${TODAY}</span>`) + NOTICE + `<div class="grid g4"><div class="card kpi"><b>${t.length}</b><span>今日新闻数量</span></div><div class="card kpi"><b>${N.length}</b><span>库内新闻总量</span></div><div class="card kpi"><b>${uniq(N.map(n => n.c)).length}</b><span>覆盖国家</span></div><div class="card kpi"><b>${N.filter(n => n.im >= 4).length}</b><span>高重要性事件</span></div></div><div class="grid g3" style="margin-top:14px"><div class="card"><h3>重点国家（按新闻量）</h3>${bars(cnt(N, n => n.c).slice(0, 7))}</div><div class="card"><h3>热点议题</h3>${bars(cnt(N, n => n.tp))}</div><div class="card"><h3>语言分布</h3>${bars(cnt(N, n => n.l))}<h3 style="margin-top:14px">点击议题进入数据库</h3>${uniq(N.map(n => n.tp)).map(x => `<span class="tag c" onclick="jump('tp','${x}')">${x}</span>`).join("")}</div></div><div class="card" style="margin-top:14px"><h3>重要事件（重要性 ≥ 4）</h3>${N.filter(n => n.im >= 4).sort((a, b) => b.im - a.im || b.d.localeCompare(a.d)).map(item).join("")}</div>`;
 }
 
-function renderBrief() {
+function jump(k, v) { st = {q: "", c: "", l: "", m: "", d: "", tp: ""}; st[k] = v; location.hash = "db"; go(); }
+
+function db() {
+  const o = (k, arr) => `<select data-k="${k}"><option value="">${{c:"全部国家",l:"全部语言",m:"全部媒体",d:"全部日期",tp:"全部议题"}[k]}</option>${arr.map(x => `<option ${st[k] == x ? "selected" : ""}>${E(x)}</option>`).join("")}</select>`;
+  $("#main").innerHTML = head("全球新闻数据库") + `<div class="filters"><input data-k="q" placeholder="关键词搜索" value="${E(st.q)}">${o("c", uniq(N.map(n => n.c)).sort())}${o("l", uniq(N.map(n => n.l)))}${o("m", uniq(N.map(n => n.m)))}${o("d", DATES)}${o("tp", uniq(N.map(n => n.tp)))}<button onclick="st={q:'',c:'',l:'',m:'',d:'',tp:''};db()">重置</button></div><div class="card"><div id="cnt" class="muted" style="margin-bottom:6px"></div><div id="list"></div></div>`;
+  document.querySelectorAll("[data-k]").forEach(e => e.oninput = () => { st[e.dataset.k] = e.value; draw(); });
+  draw();
+}
+
+function draw() {
+  const q = st.q.trim().toLowerCase();
+  const r = N.filter(n => (!q || (n.t + n.zh + n.s + n.m + (n.q || "")).toLowerCase().includes(q)) && (!st.c || n.c == st.c) && (!st.l || n.l == st.l) && (!st.m || n.m == st.m) && (!st.d || n.d == st.d) && (!st.tp || n.tp == st.tp)).sort((a, b) => b.d.localeCompare(a.d) || b.im - a.im);
+  $("#cnt").textContent = `共 ${r.length} 条结果`;
+  $("#list").innerHTML = r.map(item).join("") || `<p class="muted">没有符合条件的新闻。</p>`;
+}
+
+function region() {
+  const cs = RG[rg];
+  return head("区域国别研究") + `<div class="tabs">${Object.keys(RG).map(k => `<button class="${k == rg ? "on" : ""}" onclick="rg='${k}';go()">${k}</button>`).join("")}</div><div class="grid g3">${cs.map(c => { const l = N.filter(n => n.c == c); return `<div class="card"><h3>${c}</h3><div class="muted" style="margin-bottom:8px">关注点：${NOTE[c]}</div><div>新闻 <b>${l.length}</b> 条 · 最高重要性 <b>${l.length ? Math.max(...l.map(n => n.im)) : "–"}</b></div><div style="margin:8px 0">${uniq(l.map(n => n.tp)).map(x => `<span class="tag">${x}</span>`).join("")}</div>${l.slice(0, 1).map(n => `<div class="muted" dir="auto">${E(n.zh)}</div>`).join("")}<button style="margin-top:8px" onclick="jump('c','${c}')">查看全部新闻</button></div>`; }).join("")}</div>`;
+}
+
+function hot() {
+  const h = HOT[hi];
+  if (!h) return head("国际热点追踪") + "<p>暂无事件。</p>";
+  return head("国际热点追踪") + `<div class="tabs">${HOT.map((x, i) => `<button class="${i == hi ? "on" : ""}" onclick="hi=${i};go()">${x.n}</button>`).join("")}</div><div class="grid g2"><div class="card"><h3>事件背景</h3><p>${h.bg}</p><h3>最新进展</h3><p>${h.pg}</p><h3>参与方</h3>${h.pr.split("、").map(p => `<span class="tag">${p}</span>`).join("")}</div><div class="card"><h3>时间线</h3><div class="tl">${h.tl.map(t => `<div><b>${t[0]}</b><br>${t[1]}</div>`).join("")}</div></div></div><div class="card" style="margin-top:14px"><h3>相关报道</h3>${h.k.map(k => item(N.find(n => n.id == k))).join("")}</div>`;
+}
+
+function policy() {
+  const l = N.filter(n => n.ac.includes(pa));
+  return head("欧美对阿政策监测") + `<div class="tabs">${Object.keys(POL).map(k => `<button class="${k == pa ? "on" : ""}" onclick="pa='${k}';go()">${k}（${N.filter(n => n.ac.includes(k)).length}）</button>`).join("")}</div><div class="grid g2"><div class="card"><h3>${pa}：政策取向摘要</h3><p>${POL[pa]}</p></div><div class="card"><h3>涉及国家与议题</h3>${bars(cnt(l, n => n.c))}</div></div><div class="card" style="margin-top:14px"><h3>${pa}相关报道（${l.length}）</h3>${l.sort((a, b) => b.d.localeCompare(a.d)).map(item).join("")}</div>`;
+}
+
+function sources() {
+  return head("媒体信源管理") + `<div class="card scroll"><table><tr><th>媒体名称</th><th>国家/机构</th><th>语言</th><th>类型</th><th>权威等级</th><th>官方网站</th><th>库内报道</th></tr>${MEDIA.map(m => `<tr><td>${m[0]}</td><td>${m[1]}</td><td>${m[6] || "英语"}</td><td>${m[2]}</td><td>${m[3]}</td><td><a href="${m[4]}" target="_blank" rel="noopener">${m[4].replace("https://", "")}</a></td><td>${N.filter(n => n.m == m[0]).length}</td></tr>`).join("")}</table></div>`;
+}
+
+function brief() {
   const bf = window.DATA.briefing;
-  let html = `<div class="card"><h3>📊 AI 综合分析研判</h3>`;
+  const l = N.filter(n => n.d == bd).sort((a, b) => b.im - a.im);
+  let html = head("每日情报简报", `<select onchange="bd=this.value;go()">${DATES.map(d => `<option ${d == bd ? "selected" : ""}>${d}</option>`).join("")}</select> `);
   if (bf && bf.overview) {
-    html += `<h4>🌐 情况概述</h4><p>${E(bf.overview)}</p>
-             <h4>🇨🇳 对中国影响</h4><p>${E(bf.china_impact)}</p>
-             <h4>🔮 下一步发展</h4><p>${E(bf.outlook)}</p>`;
-  } else {
-    html += `<p>尚未生成 AI 综合分析数据。</p>`;
+    html += `<div class="card" style="margin-bottom:14px; background:#f8fafc; border-left:4px solid var(--nv);"><h3 style="margin-bottom:12px; border-bottom:none; font-size:16px;">📊 AI 综合分析研判</h3><div style="margin-bottom:20px;"><h4 style="color:var(--ac); font-size:14px; margin:0 0 6px;">🌐 情况概述</h4><p style="margin:0; line-height:1.7; font-size:13.5px;">${bf.overview}</p></div><div style="margin-bottom:20px; background:#fff; padding:12px; border-radius:6px; border:1px solid var(--bd);"><h4 style="color:#b4322a; font-size:14px; margin:0 0 6px;">🇨🇳 对中国影响</h4><p style="margin:0; line-height:1.7; font-size:13.5px;">${bf.china_impact}</p></div><div style="margin-bottom:15px;"><h4 style="color:#b7791f; font-size:14px; margin:0 0 6px;">🔮 下一步发展可能</h4><p style="margin:0; line-height:1.7; font-size:13.5px;">${bf.outlook}</p></div><div style="border-top:1px dashed var(--bd); padding-top:10px; font-size:12px; color:var(--mu);"><strong>📚 综合信源：</strong> ${(bf.key_sources || []).join(' · ')}</div></div>`;
   }
-  html += `</div><div class="card"><h3>今日重要新闻</h3>${N.slice(0, 15).map(item).join('')}</div>`;
+  html += `<div class="card"><h3>${bd} 关联新闻 · 高重要性 ${l.filter(n => n.im >= 4).length} 条</h3>${l.map(item).join("")}</div>`;
   return html;
-}
-
-function renderDb() {
-  return `<div class="card"><h3>新闻数据库 (共 ${N.length} 条)</h3>${N.map(item).join('')}</div>`;
 }
 
 function go() {
   nav();
-  const v = location.hash.replace('#', '') || 'overview';
-  const main = document.getElementById('main');
-  if (v === 'brief') main.innerHTML = renderBrief();
-  else if (v === 'db') main.innerHTML = renderDb();
-  else main.innerHTML = renderOverview();
+  const v = location.hash.slice(1) || "overview";
+  if (v == "db") return db();
+  if (v.startsWith("item-")) { $("#main").innerHTML = detail(v.slice(5)); return; }
+  const f = {overview, region, hot, policy, sources, brief}[v] || overview;
+  $("#main").innerHTML = f();
 }
 
-window.addEventListener('hashchange', go);
+const TPL = {ar: ["阿拉伯语", "ar", "SA"], fr: ["法语", "fr", "FR"], en: ["英语", "en", "US"]};
+function tpInit() {
+  const t = $("#tp");
+  t.innerHTML = `<div id="tpp" hidden><b>主题检索</b><input id="tpq" placeholder="输入主题，如：红海 / الحوثي / Liban"><div id="tpr" class="muted" style="font-size:12.5px">输入后按回车。库内检索即时生效；联网检索请用下方链接。</div></div><button id="tpb" class="on">🔎 主题检索</button>`;
+  $("#tpb").onclick = () => { const p = $("#tpp"); p.hidden = !p.hidden; if (!p.hidden) $("#tpq").focus(); };
+  $("#tpq").onkeydown = e => { if (e.key == "Enter") tpGo(); };
+}
+
+function tpGo() {
+  const q = $("#tpq").value.trim();
+  if (!q) return;
+  const l = q.toLowerCase();
+  const hit = N.filter(n => (n.t + n.zh + n.s + n.m + n.c + (n.kp || []).join() + (n.q || "")).toLowerCase().includes(l));
+  const links = Object.values(TPL).map(v => `<a href="https://news.google.com/search?q=${encodeURIComponent(q)}&hl=${v[1]}&gl=${v[2]}" target="_blank" rel="noopener">Google 新闻（${v[0]}）↗</a>`).join("<br>");
+  $("#tpr").innerHTML = `库内命中 <b>${hit.length}</b> 条 <button id="tpj">在数据库查看</button><div>${hit.slice(0, 3).map(n => `<div><a href="#item-${n.id}">${E(n.zh)}</a></div>`).join("")}</div><div style="margin-top:6px">联网检索：<br>${links}</div>`;
+  $("#tpj").onclick = () => { st = {q: q, c: "", l: "", m: "", d: "", tp: ""}; location.hash = "db"; go(); };
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const modal = document.getElementById('news-modal');
+  const closeBtn = document.getElementById('close-modal-btn');
+  const translateBtn = document.getElementById('modal-translate-btn');
+  const CF_WORKER_URL = "https://tiny-snowflake-e369.73rrywahid.workers.dev/";
+  let currentFullText = "";
+
+  closeBtn.onclick = () => { modal.style.display = 'none'; };
+  modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+
+  document.body.addEventListener('click', function(e) {
+    const a = e.target.closest('a');
+    if (!a) return;
+    if (a.closest('#news-modal')) return;
+    const href = a.getAttribute('href');
+    if (href && href.startsWith('http') && window.DATA && window.DATA.items) {
+      const item = window.DATA.items.find(i => i.u === href || i.link === href);
+      if (item) { e.preventDefault(); openModal(item); }
+    }
+  });
+
+  window.openModal = function(item) {
+    modal.style.display = 'flex';
+    document.getElementById('modal-title').innerText = item.zh || item.t;
+    document.getElementById('modal-orig-title').innerText = (item.zh && item.zh !== item.t) ? item.t : '';
+    let metaHtml = `<span>${item.m || '未知媒体'}</span> · <span>${item.c || '未分类'}</span> · <span>${item.d || ''}</span>`;
+    if (item.tp) metaHtml += ` · <span style="background:#e2e8f0; padding:2px 6px; border-radius:4px;">${item.tp}</span>`;
+    document.getElementById('modal-meta').innerHTML = metaHtml;
+    document.getElementById('modal-summary').innerText = item.s || '暂无中文概要。';
+    
+    const origLinkBtn = document.getElementById('modal-orig-link');
+    origLinkBtn.onclick = function(e) {
+      e.preventDefault();
+      if (item.u) window.open(item.u, '_blank');
+    };
+    
+    currentFullText = item.full || "";
+    const transBox = document.getElementById('modal-translation-box');
+    transBox.style.display = 'none';
+    
+    if (!currentFullText || currentFullText.length < 50) {
+      translateBtn.style.display = 'none';
+      if (!document.getElementById('no-full-hint')) {
+        const hint = document.createElement('span');
+        hint.id = 'no-full-hint';
+        hint.style.cssText = 'color: #b4453c; font-size: 13px; margin-left: 5px; vertical-align: middle; font-weight: bold;';
+        hint.innerText = '⚠️ 目标网站限制抓取全文，请直接查看原文';
+        translateBtn.parentNode.appendChild(hint);
+      } else {
+        document.getElementById('no-full-hint').style.display = 'inline-block';
+      }
+    } else {
+      translateBtn.style.display = 'inline-block';
+      translateBtn.innerText = '🌐 阅读 AI 中文全文';
+      translateBtn.disabled = false;
+      if (document.getElementById('no-full-hint')) {
+        document.getElementById('no-full-hint').style.display = 'none';
+      }
+    }
+  }
+
+  translateBtn.onclick = async function() {
+    if (!currentFullText || currentFullText.length < 50) return;
+    this.disabled = true;
+    this.innerText = '翻译中...';
+    const transBox = document.getElementById('modal-translation-box');
+    const transText = document.getElementById('modal-translation-text');
+    transBox.style.display = 'block';
+    transText.innerHTML = "⏳ 正在调用 DeepSeek 进行全文翻译，请稍候...";
+
+    try {
+      const response = await fetch(CF_WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: currentFullText })
+      });
+      const data = await response.json();
+      if (data.translated) {
+        transText.innerHTML = data.translated.replace(/\n/g, '<br><br>');
+        this.style.display = 'none';
+      } else {
+        transText.innerHTML = `<span style="color:red;">翻译失败：${data.error || '未知错误'}</span>`;
+        this.innerText = '🔄 重试';
+        this.disabled = false;
+      }
+    } catch (error) {
+      transText.innerHTML = `<span style="color:red;">网络请求失败，请检查接口配置。</span>`;
+      this.innerText = '🔄 重试';
+      this.disabled = false;
+    }
+  };
+});
 
 // 初始化
 try {
+  tpInit();
+  addEventListener("hashchange", () => { go(); scrollTo(0,0); });
   go();
 } catch (e) {
   document.getElementById('error-box').style.display = 'block';
   document.getElementById('error-box').innerHTML = '初始化渲染失败：' + e.message;
 }
-
-// 弹窗逻辑
-document.body.addEventListener('click', function(e) {
-  const a = e.target.closest('a');
-  if (!a || a.closest('#modal')) return;
-  const href = a.getAttribute('href');
-  if (href && href.startsWith('http')) {
-    const found = N.find(i => i.u === href);
-    if (found) {
-      e.preventDefault();
-      document.getElementById('modal').style.display = 'flex';
-      document.getElementById('m-title').innerText = found.zh || found.t;
-      document.getElementById('m-orig').innerText = (found.zh && found.zh !== found.t) ? found.t : '';
-      document.getElementById('m-meta').innerText = `${found.m} · ${found.d} · ${found.c}`;
-      document.getElementById('m-summary').innerText = found.s || '暂无概要';
-      document.getElementById('m-link').href = found.u;
-      
-      const tBtn = document.getElementById('m-trans-btn');
-      const tBox = document.getElementById('m-trans-box');
-      const tText = document.getElementById('m-trans-text');
-      
-      tBox.style.display = 'none';
-      tText.innerHTML = '';
-      
-      if (!found.full || found.full.length < 50) {
-        tBtn.style.display = 'none';
-      } else {
-        tBtn.style.display = 'inline-block';
-        tBtn.innerText = '🌐 AI 全文翻译';
-        tBtn.disabled = false;
-        tBtn.onclick = async () => {
-          tBtn.disabled = true; tBtn.innerText = '翻译中...';
-          tBox.style.display = 'block'; tText.innerHTML = '正在调用 DeepSeek 接口，请稍候...';
-          try {
-            const res = await fetch("https://tiny-snowflake-e369.73rrywahid.workers.dev/", {
-              method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text: found.full })
-            });
-            const d = await res.json();
-            tText.innerHTML = d.translated ? d.translated.replace(/\n/g, '<br><br>') : '翻译失败：' + (d.error || '');
-          } catch(err) {
-            tText.innerText = '网络请求失败，请检查 Cloudflare 接口';
-          }
-          tBtn.innerText = '翻译完成';
-        };
-      }
-    }
-  }
-});
 </script>
 </body>
 </html>
