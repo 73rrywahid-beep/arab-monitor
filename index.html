@@ -196,7 +196,9 @@ document.addEventListener('DOMContentLoaded', function() {
 <script>
 const RG={"马格里布":["摩洛哥","阿尔及利亚","突尼斯","利比亚"],"马什里克":["埃及","巴勒斯坦","黎巴嫩","叙利亚","约旦","伊拉克"],"海湾地区":["沙特阿拉伯","阿联酋","卡塔尔","科威特","也门"],"其他阿拉伯国家":["苏丹"]};
 const NOTE={"摩洛哥":"西撒哈拉议题、对欧能源与农业出口","阿尔及利亚":"对欧天然气供应、地区外交","突尼斯":"经济改革、地中海移民通道","利比亚":"政治分裂与石油设施安全","埃及":"苏伊士运河收入、加沙邻接议题","巴勒斯坦":"停火、人道援助与重建","黎巴嫩":"经济危机与边境安全","叙利亚":"过渡进程与制裁安排","约旦":"难民负担与地区调解","伊拉克":"驻军安排与能源出口","沙特阿拉伯":"能源政策与经济多元化","阿联酋":"投资与贸易枢纽","卡塔尔":"调解外交与天然气","科威特":"财政与议会事务","也门":"红海航运与人道局势","苏丹":"冲突与人道危机"};
-const MEDIA=DATA.media;const N=DATA.items;
+window.DATA = window.DATA || {media:[], items:[]};
+const MEDIA=DATA.media || []; 
+const N=DATA.items || [];
 function buildHot(){const g={};N.filter(n=>n.ev).forEach(n=>(g[n.ev]=g[n.ev]||[]).push(n));return Object.entries(g).sort((a,b)=>b[1].length-a[1].length).slice(0,6).map(([ev,l])=>{l.sort((a,b)=>a.d.localeCompare(b.d));return{n:ev,bg:l[0].s,pr:[...new Set(l.flatMap(n=>n.ac.concat([n.c])))].join("、")||"—",pg:l[l.length-1].s,tl:l.slice(-8).map(n=>[n.d,n.zh]),k:l.slice(-6).reverse().map(n=>n.id)}})}
 const HOT=buildHot();
 const POL=Object.fromEntries(["美国","欧盟","英国","法国","德国","北约"].map(k=>[k,"以下为涉及"+k+"的最新报道。行为体标签由模型依据标题与摘要标注，可能有遗漏。"]));
