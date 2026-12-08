@@ -164,46 +164,56 @@ def process(client, store, cands, force_rel=False, tag=""):
         new.append(c)
     new.sort(key=lambda x: x["when"], reverse=True)
     new, added = new[:MAX_NEW_PER_RUN], 0
+    
     for i in range(0, len(new), BATCH):
         if store["spend"].get(month(), 0) >= MONTHLY_BUDGET:
             print("已达到本月预算上限，停止调用模型")
             break
+            
         chunk = new[i:i + BATCH]
-res = []
-try:
-    res = llm(client, chunk, store)
-except Exception as e:
-    print("模型调用失败：", e)
-    # 不要 continue，让 res 保持为空数组，走下面的兜底逻辑
+        res = []
+        try:
+            res = llm(client, chunk, store)
+        except Exception as e:
+            print("模型调用失败：", e)
+            # 这里不再 continue，让 res 为空，触发下面的降级逻辑
 
-# 如果 AI 调用彻底失败或返回空
-if not res:
-    print("  [降级] 模型未返回有效数据，原文直接入库")
-    for c in chunk:
-        store["items"][c["id"]] = dict(
-            id=c["id"], t=c["t"], zh=c["t"], m=c["m"], c="区域性", l=LANG.get(c["l"], c["l"]),
-            d=dt.datetime.fromisoformat(c["when"]).astimezone().strftime("%Y-%m-%d"),
-            tp="区域观察", ac=[], im=3,
-            s=c["raw"][:100] if c["raw"] else "摘要信息有限", kp=[], u=c["u"], ev="", ts=c["when"], q=tag
-        )
-        added += 1
-    continue  # 处理完当前批次，跳到下一个批次
+        # 【降级兜底逻辑】：如果 AI 没有返回结果或解析彻底失败
+        if not res:
+            print("  [降级] 模型未返回有效数据，原文直接入库")
+            for c in chunk:
+                store["items"][c["id"]] = dict(
+                    id=c["id"], t=c["t"], zh=c["t"], m=c["m"], c="区域性", l=LANG.get(c["l"], c["l"]),
+                    d=dt.datetime.fromisoformat(c["when"]).astimezone().strftime("%Y-%m-%d"),
+                    tp="区域观察", ac=[], im=3,
+                    s=c["raw"][:100] if c["raw"] else "摘要信息有限", kp=[], u=c["u"], ev="", ts=c["when"], q=tag
+                )
+                added += 1
+            continue  # 当前批次处理完毕，进入下一批
 
-by = {r.get("id"): r for r in res if isinstance(r, dict)}
+        # 【正常入库逻辑】：AI 成功返回并解析
+        by = {r.get("id"): r for r in res if isinstance(r, dict)}
+        
+        # 下面的 for 循环必须和上面的 by 对齐
         for c in chunk:
             r = by.get(c["id"])
+            # 如果 AI 漏掉了这条，或者判定不相关，跳过
             if not r or (r.get("rel") is False and not force_rel):
                 continue
+                
             try:
                 im = max(1, min(5, int(r.get("im", 3))))
             except Exception:
                 im = 3
+                
             store["items"][c["id"]] = dict(
                 id=c["id"], t=c["t"], zh=r.get("zh") or c["t"], m=c["m"], c=r.get("c") or "区域性", l=LANG.get(c["l"], c["l"]),
                 d=dt.datetime.fromisoformat(c["when"]).astimezone().strftime("%Y-%m-%d"),
                 tp=r.get("tp") if r.get("tp") in TOPICS else "区域观察", ac=[a for a in (r.get("ac") or []) if a in ACTORS], im=im,
-                s=r.get("s") or "", kp=[str(x) for x in (r.get("kp") or [])][:3], u=c["u"], ev=r.get("ev") or "", ts=c["when"], q=tag)
+                s=r.get("s") or "", kp=[str(x) for x in (r.get("kp") or [])][:3], u=c["u"], ev=r.get("ev") or "", ts=c["when"], q=tag
+            )
             added += 1
+            
     return added
 
 
