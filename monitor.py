@@ -6,13 +6,14 @@ from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import feedparser
 from anthropic import Anthropic
+from json_repair import repair_json  # <--- 新增这一行
 
 ROOT = Path(__file__).resolve().parent
 MODEL = "deepseek-flash"
 PRICE_IN, PRICE_OUT = 0.15, 0.60      # 美元/百万词元（提示不超过10万词元时的价格）
 MONTHLY_BUDGET = 8.0                   # 当月估算花费达到此值后，不再调用模型
 MAX_NEW_PER_RUN = 200                  # 每次最多处理的新文章数
-HOURS_BACK, BATCH = 72, 10
+HOURS_BACK, BATCH = 72, 8
 PAGE_DAYS, STORE_DAYS = 10, 365
 UA = "Mozilla/5.0 (compatible; ArabMonitor/1.0)"
 LANG = {"ar": "阿拉伯语", "fr": "法语", "en": "英语", "de": "德语"}
@@ -24,7 +25,9 @@ KW = re.compile(r"غزة|لبنان|سوريا|العراق|اليمن|السو�
                 r"Lebanon|Syria|Iraq|Yemen|Sudan|Libya|Egypt|Saudi|Emirates|Kuwait|Jordan|Palestin|Morocco|Algeria|Tunisia|Gulf|Arab|Hormuz|Red Sea", re.I)
 
 SYS = ("你是国际政治研究机构的编辑。输入是一个JSON数组，每项是一条新闻（阿拉伯语、法语、英语或德语）的标题与摘要。"
-       "只依据给定内容，不要编造细节；内容不足时概要写“摘要信息有限”。只输出JSON数组，与输入一一对应，字段：\n"
+       "只依据给定内容，不要编造细节；内容不足时概要写“摘要信息有限”。\n"
+       "**严格要求：必须返回一个JSON对象，格式为：{\"results\": [ ... ]}，不要输出任何 markdown 标记（如```json），不要输出解释文字。**\n"
+       "数组中的每一项与输入一一对应，必须包含以下字段：\n"
        "id（原样返回）；zh（中文标题，40字内）；s（中文概要，100字内，客观中性）；kp（2条要点，字符串数组，每条40字内）；"
        "tp（只能从 " + json.dumps(TOPICS, ensure_ascii=False) + " 选一个）；c（国家，从 " + json.dumps(COUNTRIES, ensure_ascii=False) + " 选一个，不确定写“区域性”）；"
        "ac（涉及的欧美行为体，只能从 " + json.dumps(ACTORS, ensure_ascii=False) + " 选，可为空数组）；im（重要性1到5的整数）；"
@@ -114,10 +117,39 @@ def text_of(r):
 def llm(client, chunk, store):
     payload = [{"id": c["id"], "media": c["m"], "title": c["t"], "text": c["raw"]} for c in chunk]
     r = client.messages.create(model=MODEL, max_tokens=4000, system=SYS,
-                               messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}])
+                               messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+                               temperature=0.1) # 降低随机性
     spend(store, r)
-    m = re.search(r"\[.*\]", text_of(r), re.S)
-    return json.loads(m.group(0)) if m else []
+    
+    raw_text = text_of(r)
+    if not raw_text:
+        return []
+        
+    # 1. 去除可能存在的 Markdown 标记
+    text = raw_text.strip()
+    text = re.sub(r'^```json\s*', '', text, flags=re.MULTILINE)
+    text = re.sub(r'^```\s*$', '', text, flags=re.MULTILINE)
+    
+    # 2. 正则提取
+    m = re.search(r'(\{.*\}|\[.*\])', text, re.DOTALL)
+    json_str = m.group(1) if m else text
+    
+    # 3. 尝试正常解析
+    try:
+        data = json.loads(json_str)
+    except json.JSONDecodeError:
+        # 4. 兜底：使用 json_repair 强行修复格式错误（比如缺逗号、未转义引号）
+        try:
+            data = json.loads(repair_json(json_str))
+            print("  [提示] 发现模型返回格式瑕疵，已自动修复")
+        except Exception as e:
+            print(f"  [严重] JSON彻底无法修复: {e}")
+            return []
+            
+    # 5. 兼容返回结构
+    if isinstance(data, dict):
+        return data.get("results", data.get("data", []))
+    return data
 
 
 def process(client, store, cands, force_rel=False, tag=""):
@@ -137,12 +169,27 @@ def process(client, store, cands, force_rel=False, tag=""):
             print("已达到本月预算上限，停止调用模型")
             break
         chunk = new[i:i + BATCH]
-        try:
-            res = llm(client, chunk, store)
-        except Exception as e:
-            print("模型调用失败：", e)
-            continue
-        by = {r.get("id"): r for r in res if isinstance(r, dict)}
+res = []
+try:
+    res = llm(client, chunk, store)
+except Exception as e:
+    print("模型调用失败：", e)
+    # 不要 continue，让 res 保持为空数组，走下面的兜底逻辑
+
+# 如果 AI 调用彻底失败或返回空
+if not res:
+    print("  [降级] 模型未返回有效数据，原文直接入库")
+    for c in chunk:
+        store["items"][c["id"]] = dict(
+            id=c["id"], t=c["t"], zh=c["t"], m=c["m"], c="区域性", l=LANG.get(c["l"], c["l"]),
+            d=dt.datetime.fromisoformat(c["when"]).astimezone().strftime("%Y-%m-%d"),
+            tp="区域观察", ac=[], im=3,
+            s=c["raw"][:100] if c["raw"] else "摘要信息有限", kp=[], u=c["u"], ev="", ts=c["when"], q=tag
+        )
+        added += 1
+    continue  # 处理完当前批次，跳到下一个批次
+
+by = {r.get("id"): r for r in res if isinstance(r, dict)}
         for c in chunk:
             r = by.get(c["id"])
             if not r or (r.get("rel") is False and not force_rel):
