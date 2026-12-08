@@ -118,7 +118,7 @@ def llm(client, chunk, store):
     payload = [{"id": c["id"], "media": c["m"], "title": c["t"], "text": c["raw"]} for c in chunk]
     r = client.messages.create(model=MODEL, max_tokens=4000, system=SYS,
                                messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-                               temperature=0.1) # 降低随机性
+                               ) # 降低随机性
     spend(store, r)
     
     raw_text = text_of(r)
@@ -153,10 +153,9 @@ def llm(client, chunk, store):
 
 
 def process(client, store, cands, force_rel=False, tag=""):
-    # 【新增逻辑 1】：找出历史上因为降级而没能翻译的条目
+    # 1. 寻找历史上未翻译的数据（降级入库的）
     untranslated = []
     for k, v in store["items"].items():
-        # 如果中文标题(zh)和外文标题(t)一模一样，说明是降级入库的
         if v.get("zh") == v.get("t"):
             untranslated.append({
                 "id": k, "m": v["m"], "l": v["l"], "u": v["u"], 
@@ -165,27 +164,32 @@ def process(client, store, cands, force_rel=False, tag=""):
     if untranslated:
         print(f"发现 {len(untranslated)} 条历史未翻译数据，准备重新处理...")
 
-    # 【新增逻辑 2】：将打捞出的数据和最新抓取的合并
+    # 2. 将打捞出的数据和最新抓取的合并
     all_cands_dict = {c["id"]: c for c in untranslated}
     for c in cands:
         c["id"] = "H" + hashlib.sha1(c["u"].encode()).hexdigest()[:10]
-        all_cands_dict[c["id"]] = c  # 新抓取的如果和旧的重复，以新抓取的为准
+        all_cands_dict[c["id"]] = c
     cands = list(all_cands_dict.values())
 
-    # 【修改逻辑 3】：去重表只记录“已经成功翻译”的标题
+    # 3. 去重表只记录已经翻译过的
     seen = {re.sub(r"\W+", "", v["t"].lower()) for k, v in store["items"].items() if v.get("zh") != v.get("t")}
     
     new = []
     for c in cands:
         key = re.sub(r"\W+", "", c["t"].lower())
-        # 如果这条数据在数据库里，且已经翻译过了，跳过
         if c["id"] in store["items"] and store["items"][c["id"]].get("zh") != store["items"][c["id"]].get("t"):
             continue
         if key in seen:
             continue
         seen.add(key)
         new.append(c)
+
+    new.sort(key=lambda x: x["when"], reverse=True)
     
+    # 【关键修复】：必须在这里初始化 added 变量
+    new, added = new[:MAX_NEW_PER_RUN], 0
+    
+    # 4. 分批处理
     for i in range(0, len(new), BATCH):
         if store["spend"].get(month(), 0) >= MONTHLY_BUDGET:
             print("已达到本月预算上限，停止调用模型")
@@ -197,9 +201,8 @@ def process(client, store, cands, force_rel=False, tag=""):
             res = llm(client, chunk, store)
         except Exception as e:
             print("模型调用失败：", e)
-            # 这里不再 continue，让 res 为空，触发下面的降级逻辑
 
-        # 【降级兜底逻辑】：如果 AI 没有返回结果或解析彻底失败
+        # 降级兜底逻辑
         if not res:
             print("  [降级] 模型未返回有效数据，原文直接入库")
             for c in chunk:
@@ -210,15 +213,13 @@ def process(client, store, cands, force_rel=False, tag=""):
                     s=c["raw"][:100] if c["raw"] else "摘要信息有限", kp=[], u=c["u"], ev="", ts=c["when"], q=tag
                 )
                 added += 1
-            continue  # 当前批次处理完毕，进入下一批
+            continue
 
-        # 【正常入库逻辑】：AI 成功返回并解析
+        # 正常入库逻辑
         by = {r.get("id"): r for r in res if isinstance(r, dict)}
         
-        # 下面的 for 循环必须和上面的 by 对齐
         for c in chunk:
             r = by.get(c["id"])
-            # 如果 AI 漏掉了这条，或者判定不相关，跳过
             if not r or (r.get("rel") is False and not force_rel):
                 continue
                 
