@@ -292,8 +292,20 @@ def write_page(store, feeds):
     cut = (dt.datetime.now() - dt.timedelta(days=PAGE_DAYS)).strftime("%Y-%m-%d")
     items = sorted([i for i in store["items"].values() if i["d"] >= cut], key=lambda x: x["ts"], reverse=True)
     media = [[f["n"], f["c"], f["ty"], f["t"], "https://" + urllib.parse.urlparse(f["u"]).netloc, f.get("note", ""), LANG.get(f["l"], f["l"])] for f in feeds]
+    
+    # 读取由大模型生成的综合分析简报
     briefing = store.get("briefing", {})
-data = {"updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "repo": os.environ.get("GITHUB_REPOSITORY", ""), "media": media, "items": items, "briefing": briefing}
+    
+    # 组装数据
+    data = {
+        "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), 
+        "repo": os.environ.get("GITHUB_REPOSITORY", ""), 
+        "media": media, 
+        "items": items, 
+        "briefing": briefing
+    }
+    
+    # 写入文件
     (ROOT / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False) + ";", encoding="utf-8")
 
 
