@@ -267,40 +267,46 @@ def process(client, store, cands, force_rel=False, tag=""):
             
     return added
 
-def generate_briefing(client, store):
-    print("正在生成深度综合分析简报...")
+def generate_topic_briefings(client, store):
+    print("正在生成多主题深度简报...")
     today_str = dt.datetime.now().strftime("%Y-%m-%d")
     today_items = [i for i in store["items"].values() if i["d"] == today_str]
-    items = sorted(today_items, key=lambda x: x.get("im", 3), reverse=True)[:15]
-    
-    if not items:
+    if not today_items:
         return {}
 
-    payload = [{"media": i["m"], "title": i["zh"], "summary": i["s"], "topic": i["tp"]} for i in items]
-    
-    prompt = f"""你是一个顶尖的国际政治与区域研究情报分析师。请阅读以下今日阿拉伯世界相关新闻的聚合列表：
-{json.dumps(payload, ensure_ascii=False)}
+    # 定义你需要监测的主题
+    TOPICS = ["能源安全", "战线变化", "金融与投资", "外交与制裁"]
+    topic_briefings = {}
 
-请综合这些信息，输出一份深度情报简报。必须严格返回合法的 JSON 格式（不要 Markdown 标记），包含以下 4 个字段：
-1. "overview": 整体局势概述（约 200 字，归纳核心冲突、趋势或关键转折）。
-2. "china_impact": 对中国的影响（约 150 字，分析对中国在中东利益、能源安全、经贸或外交层面的影响）。
-3. "outlook": 下一步发展可能（约 150 字，推演未来一周至数月的局势走向）。
-4. "key_sources": 引用到的关键信源列表（数组格式，例如 ["半岛电视台", "路透社"]，从输入数据中提取）。
+    for topic in TOPICS:
+        # 粗略筛选相关新闻（或直接把最近 30 条全给模型，让它自己挑）
+        payload = [{"media": i["m"], "title": i["zh"], "summary": i["s"], "topic": i["tp"]} for i in today_items[:20]]
+        
+        prompt = f"""你是一个顶尖的国际政治情报分析师。请针对今天的新闻，专门围绕【{topic}】主题撰写一份深度情报简报。
+新闻列表：{json.dumps(payload, ensure_ascii=False)}
 
-只输出 JSON 对象，不要任何解释。
+必须严格返回合法的 JSON 对象（不要 Markdown 标记），字段如下：
+1. "title": 标题（结合该主题自拟，12字内）
+2. "overview": 该主题的综合局势概述（约 150 字）
+3. "china_impact": 对中国的具体影响（约 100 字）
+4. "outlook": 下一步发展可能（约 100 字）
+5. "key_sources": 引用到的关键信源数组（例如 ["半岛电视台", "路透社"]）
 """
-    try:
-        r = client.messages.create(model=MODEL, max_tokens=2000, system="你是一个顶尖的国际政治情报分析师，严格输出合法的 JSON 格式。",
-                                   messages=[{"role": "user", "content": prompt}])
-        text = text_of(r)
-        m = re.search(r'\{.*\}', text, re.S)
-        if m:
-            data = json.loads(m.group(0))
-            print("  [成功] 简报生成完毕")
-            return data
-    except Exception as e:
-        print(f"  [失败] 简报生成错误: {e}")
-    return {}
+        try:
+            r = client.messages.create(
+                model=MODEL, max_tokens=1500,
+                system="你是一个严格输出合法 JSON 的国际政治情报分析师。",
+                messages=[{"role": "user", "content": prompt}]
+            )
+            text = text_of(r)
+            m = re.search(r'\{.*\}', text, re.S)
+            if m:
+                topic_briefings[topic] = json.loads(m.group(0))
+                print(f"  [成功] 主题【{topic}】简报生成完毕")
+        except Exception as e:
+            print(f"  [失败] 主题【{topic}】生成错误: {e}")
+            
+    return topic_briefings
 
 
 def write_page(store, feeds):
@@ -315,7 +321,7 @@ def write_page(store, feeds):
         "repo": os.environ.get("GITHUB_REPOSITORY", ""), 
         "media": media, 
         "items": items, 
-        "briefing": briefing
+        "briefings": store.get("briefings", {})
     }
     
     # ========= 必须保留这两行 =========
@@ -338,8 +344,8 @@ def run():
         except Exception as e:
             print(f"失败 {f['n']}: {str(e)[:80]}")
     n = process(client, store, cands)
-# 生成深度简报并存档
-    store["briefing"] = generate_briefing(client, store)
+# 生成多主题简报并保存
+    store["briefings"] = generate_topic_briefings(client, store)
     save_store(store)
     write_page(store, feeds)
     print(f"新增 {n} 条；本月估算花费 ${store['spend'].get(month(), 0):.2f}")
