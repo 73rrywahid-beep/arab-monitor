@@ -326,8 +326,9 @@ def write_page(store, feeds):
     json_str = json.dumps(data, ensure_ascii=False)
     json_str = json_str.replace('\u2028', '').replace('\u2029', '')
     
-    # 写入文件
-    (ROOT / "data.js").write_text("window.DATA=" + json_str + ";", encoding="utf-8")
+    # 同时生成 data.js 和安全的 data.json
+(ROOT / "data.js").write_text("window.DATA=" + json_str + ";", encoding="utf-8")
+(ROOT / "data.json").write_text(json_str, encoding="utf-8")
 
 def run():
     feeds, client, store = load_feeds(), Anthropic(base_url="https://api.deepseek.com/anthropic", api_key=os.environ.get("ANTHROPIC_API_KEY")), load_store()
