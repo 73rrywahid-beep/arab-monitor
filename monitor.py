@@ -116,7 +116,7 @@ try:
 except Exception:
     pass
 
-out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, full=full_text, ...))
+out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, full=full_text, when=(t or dt.datetime.now(dt.timezone.utc)).isoformat()))
         
     return out, len(d.entries)
 
