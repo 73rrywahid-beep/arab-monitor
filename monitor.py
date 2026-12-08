@@ -292,7 +292,8 @@ def write_page(store, feeds):
     cut = (dt.datetime.now() - dt.timedelta(days=PAGE_DAYS)).strftime("%Y-%m-%d")
     items = sorted([i for i in store["items"].values() if i["d"] >= cut], key=lambda x: x["ts"], reverse=True)
     media = [[f["n"], f["c"], f["ty"], f["t"], "https://" + urllib.parse.urlparse(f["u"]).netloc, f.get("note", ""), LANG.get(f["l"], f["l"])] for f in feeds]
-    data = {"updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "repo": os.environ.get("GITHUB_REPOSITORY", ""), "media": media, "items": items}
+    briefing = store.get("briefing", {})
+data = {"updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "repo": os.environ.get("GITHUB_REPOSITORY", ""), "media": media, "items": items, "briefing": briefing}
     (ROOT / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False) + ";", encoding="utf-8")
 
 
@@ -307,6 +308,8 @@ def run():
         except Exception as e:
             print(f"失败 {f['n']}: {str(e)[:80]}")
     n = process(client, store, cands)
+# 生成深度简报并存档
+    store["briefing"] = generate_briefing(client, store)
     save_store(store)
     write_page(store, feeds)
     print(f"新增 {n} 条；本月估算花费 ${store['spend'].get(month(), 0):.2f}")
