@@ -80,6 +80,7 @@ def read_feed(f, since):
         raw = strip(e.get("summary") or e.get("description"))[:500]
         if not link or not title:
             continue
+        
         m = f["n"]
         if f.get("gn"):
             src = (e.get("source") or {}).get("title")
@@ -88,16 +89,18 @@ def read_feed(f, since):
             raw = ""
         if f.get("f") and not KW.search(title + " " + raw):
             continue
-        # 尝试用 trafilatura 抓取全文
-full_text = ""
-try:
-    downloaded = trafilatura.fetch_url(link)
-    if downloaded:
-        full_text = trafilatura.extract(downloaded) or ""
-except Exception:
-    pass # 抓不到就算了，不影响主流程
-    
-out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, full=full_text, when=(t or dt.datetime.now(dt.timezone.utc)).isoformat()))
+        
+        # 尝试抓取全文
+        full_text = ""
+        try:
+            downloaded = trafilatura.fetch_url(link)
+            if downloaded:
+                full_text = trafilatura.extract(downloaded) or ""
+        except Exception:
+            pass
+
+        out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, full=full_text, when=(t or dt.datetime.now(dt.timezone.utc)).isoformat()))
+        
     return out, len(d.entries)
 
 
