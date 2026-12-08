@@ -308,10 +308,10 @@ def write_page(store, feeds):
     cut = (dt.datetime.now() - dt.timedelta(days=PAGE_DAYS)).strftime("%Y-%m-%d")
     items = sorted([i for i in store["items"].values() if i["d"] >= cut], key=lambda x: x["ts"], reverse=True)
     
-    # 【修复】补上这一行，生成媒体列表
+    # 生成媒体列表
     media = [[f["n"], f["c"], f["ty"], f["t"], "https://" + urllib.parse.urlparse(f["u"]).netloc, f.get("note", ""), LANG.get(f["l"], f["l"])] for f in feeds]
     
-    # 读取由大模型生成的综合分析简报
+    # 读取综合分析简报
     briefing = store.get("briefing", {})
     
     # 组装数据
@@ -323,7 +323,7 @@ def write_page(store, feeds):
         "briefing": briefing
     }
     
-    # 安全序列化，替换掉可能让 JS 崩溃的特殊行分隔符
+    # 安全序列化
     json_str = json.dumps(data, ensure_ascii=False)
     json_str = json_str.replace('\u2028', '').replace('\u2029', '')
     
