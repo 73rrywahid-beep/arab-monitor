@@ -269,10 +269,8 @@ def process(client, store, cands, force_rel=False, tag=""):
 
 def generate_briefing(client, store):
     print("正在生成深度综合分析简报...")
-    # 获取前 15 条最高重要性的今日新闻
     today_str = dt.datetime.now().strftime("%Y-%m-%d")
     today_items = [i for i in store["items"].values() if i["d"] == today_str]
-    # 按重要性 im 降序排序，取前 15 条
     items = sorted(today_items, key=lambda x: x.get("im", 3), reverse=True)[:15]
     
     if not items:
@@ -303,6 +301,7 @@ def generate_briefing(client, store):
     except Exception as e:
         print(f"  [失败] 简报生成错误: {e}")
     return {}
+
 
 def write_page(store, feeds):
     cut = (dt.datetime.now() - dt.timedelta(days=PAGE_DAYS)).strftime("%Y-%m-%d")
