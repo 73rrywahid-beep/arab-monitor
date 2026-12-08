@@ -7,7 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import feedparser
 from anthropic import Anthropic
 from json_repair import repair_json  # <--- 新增这一行
-import trafilatura。
+import trafilatura
 
 ROOT = Path(__file__).resolve().parent
 MODEL = "deepseek-flash"
