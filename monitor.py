@@ -7,6 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import feedparser
 from anthropic import Anthropic
 from json_repair import repair_json  # <--- 新增这一行
+import trafilatura。
 
 ROOT = Path(__file__).resolve().parent
 MODEL = "deepseek-flash"
@@ -87,7 +88,16 @@ def read_feed(f, since):
             raw = ""
         if f.get("f") and not KW.search(title + " " + raw):
             continue
-        out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, when=(t or dt.datetime.now(dt.timezone.utc)).isoformat()))
+        # 尝试用 trafilatura 抓取全文
+full_text = ""
+try:
+    downloaded = trafilatura.fetch_url(link)
+    if downloaded:
+        full_text = trafilatura.extract(downloaded) or ""
+except Exception:
+    pass # 抓不到就算了，不影响主流程
+    
+out.append(dict(m=m, l=f["l"], u=link, t=title, raw=raw, full=full_text, when=(t or dt.datetime.now(dt.timezone.utc)).isoformat()))
     return out, len(d.entries)
 
 
