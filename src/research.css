@@ -253,3 +253,8 @@ body:has(.mask) {
     word-break: break-all;
   }
 }
+.exchange{margin:12px auto;padding:12px;max-width:1100px;border:1px solid #829cb966;border-radius:6px}
+.exchange button{margin:3px 6px 4px 0}
+.exchange button:nth-child(2){background:#146660;color:white}
+.exchange small,.exchange textarea{display:block;width:100%;line-height:1.7;margin-top:6px}
+@media print{body .exchange{display:none!important}}

@@ -1,3 +1,4 @@
+import { articleTask, useAnswer } from "./Exchange";
 import { useEffect, useState } from "react";
 import type { News } from "./main";
 type Story = {
@@ -26,7 +27,7 @@ function extractSummary(lines: string[]) {
 }
 export function Reader({ n, close }: { n: News; close: () => void }) {
   const [story, A] = useState<Story>(),
-    [zh, Z] = useState<string[]>([]),
+    [cloud, Z] = useState<string[]>([]),
     [error, E] = useState(""),
     [progress, P] = useState("正在从信源读取原文…"),
     [retry, R] = useState(0);
@@ -85,8 +86,17 @@ export function Reader({ n, close }: { n: News; close: () => void }) {
     });
     return () => abort.abort();
   }, [n.id, retry]);
+  const { answer, bar } = useAnswer(
+    articleTask(
+      story ? n.id + "-" + story.fingerprint : "",
+      story?.title || "",
+      story?.paragraphs || [],
+    ),
+  );
+  const zh = answer ? [answer[0], ...answer.slice(2)] : cloud;
   const complete =
-    story && zh.length === story.paragraphs.length + 1 && !error && !progress;
+    !!answer ||
+    (story && zh.length === story.paragraphs.length + 1 && !error && !progress);
   return (
     <div className="reader">
       <div className="readerActions">
@@ -98,6 +108,7 @@ export function Reader({ n, close }: { n: News; close: () => void }) {
           打开原网页 ↗
         </a>
       </div>
+      {bar}
       <section className="paper">
         <div className="mast">ARAB MONITOR　 /　 双语资料　·　{n.d}</div>
         <h2>{zh[0] || n.zh}</h2>
@@ -105,10 +116,18 @@ export function Reader({ n, close }: { n: News; close: () => void }) {
         <small>
           {n.m}　·　{n.l}　·　{n.tp}
         </small>
-        <h3>{complete ? "中文摘要 · 译文摘编" : "库内摘要 · 待核对"}</h3>
-        <p dir="auto">{complete ? extractSummary(zh) : n.s}</p>
-        {progress && <p role="status">{progress}</p>}
-        {error && (
+        <h3>
+          {answer
+            ? "中文摘要 · ChatGPT 导入"
+            : complete
+              ? "中文摘要 · 译文摘编"
+              : "库内摘要 · 待核对"}
+        </h3>
+        <p dir="auto">
+          {answer ? answer[1] : complete ? extractSummary(zh) : n.s}
+        </p>
+        {!answer && progress && <p role="status">{progress}</p>}
+        {!answer && error && (
           <div role="alert">
             {error} <button onClick={() => R(retry + 1)}>重试</button>
           </div>
@@ -118,7 +137,10 @@ export function Reader({ n, close }: { n: News; close: () => void }) {
             <p>
               <small>
                 网页公开可读部分 · {story.paragraphs.length} 段　
-                {story.lang !== "en" ? "经英语转译 · " : ""}Argos / OPUS-MT
+                {answer
+                  ? "ChatGPT 导入"
+                  : (story.lang !== "en" ? "经英语转译 · " : "") +
+                    "Argos / OPUS-MT"}
                 机译，仅供研究。页面可能缺段，数字、人名及引语以原文为准。
               </small>
             </p>

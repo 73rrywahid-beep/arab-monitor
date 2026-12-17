@@ -1,3 +1,4 @@
+import { heads, reportTask, useAnswer } from "./Exchange";
 import { Reader } from "./Reader";
 import { Atlas } from "./Atlas";
 import { buildBrief } from "./brief";
@@ -295,7 +296,18 @@ async function word(lines: string[]) {
                   }),
                 ],
               })
-            : new Paragraph(text),
+            : new Paragraph({
+                alignment:
+                  text === "阿拉伯世界媒体监测简报" ? "center" : "left",
+                spacing: { after: 140, line: 380 },
+                children: [
+                  new TextRun({
+                    text,
+                    bold: /^([一二三四五]、|阿拉伯世界媒体监测简报)/.test(text),
+                    size: text === "阿拉伯世界媒体监测简报" ? 36 : 24,
+                  }),
+                ],
+              }),
         ),
       },
     ],
@@ -476,7 +488,7 @@ function App({
   const related = items
     .filter((n) => n.d === edition.date)
     .sort((a, b) => b.im - a.im);
-  const lines = report
+  const original = report
     ? report.lines
     : b.digest
       ? [
@@ -506,6 +518,29 @@ function App({
             n.u,
           ]),
         ];
+  const materials = refs.length ? refs : report ? [] : related.slice(0, 10);
+  const label =
+    edition.date + "　｜　" + (report ? scope || "综合研判" : subject);
+  const { answer, bar } = useAnswer(reportTask(label, materials));
+  const imported = materials.length > 0 && answer;
+  const lines = imported
+    ? [
+        "阿拉伯世界媒体监测简报",
+        label + "　｜　ChatGPT 导入 · 未独立核实",
+        ...heads.flatMap((h, i) => [
+          "一二三四"[i] + "、" + h,
+          ...imported[i]
+            .split(/\n+/)
+            .filter(Boolean)
+            .map((t) => "　　" + t),
+        ]),
+        "五、资料索引",
+        ...materials.flatMap((n, i) => [
+          "[" + (i + 1) + "] " + n.d + "　" + n.m + "　" + n.zh,
+          n.u,
+        ]),
+      ]
+    : original;
   return (
     <>
       <aside className={mobile ? "show" : ""}>
@@ -844,20 +879,23 @@ function App({
                 <button onClick={() => word(lines)}>Word</button>
                 <button onClick={() => print()}>打印 / PDF</button>
               </section>
+              {materials.length > 0 && bar}
               <section className="print paper">
                 {lines.map((x, i) =>
                   /^https?:\/\//.test(x) ? (
                     <a key={i} href={x}>
                       {x}
                     </a>
-                  ) : report && i === 0 ? (
+                  ) : (report || imported) && i === 0 ? (
                     <h2 className="docTitle" key={i}>
                       {x}
                     </h2>
                   ) : report && /^（/.test(x) ? (
                     <h4 key={i}>{x}</h4>
                   ) : (
-                      report ? /^[一二三四]、/.test(x) : i < 9 && i % 2 === 0
+                      report || imported
+                        ? /^[一二三四五]、/.test(x)
+                        : i < 9 && i % 2 === 0
                     ) ? (
                     <h3 key={i}>{x}</h3>
                   ) : (

@@ -13,6 +13,7 @@ for (const f of [
   "src/brief.ts",
   "src/Atlas.tsx",
   "src/Reader.tsx",
+  "src/Exchange.tsx",
   "src/research.css",
   "src/borders.json",
   "src/Local.tsx",
