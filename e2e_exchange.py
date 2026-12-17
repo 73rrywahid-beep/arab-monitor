@@ -3,8 +3,8 @@ import json, re, shutil, tempfile, zipfile
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
-    b=pw.chromium.launch(executable_path=shutil.which("chromium"),args=["--no-sandbox"])
-    c=b.new_context(permissions=["clipboard-read","clipboard-write"])
+    def launch(): return pw.chromium.launch_persistent_context(tmp,permissions=["clipboard-read","clipboard-write"],executable_path=shutil.which("chromium"),args=["--no-sandbox"])
+    c=launch()
     c.route("https://chatgpt.com/**",lambda r:r.abort())
     p=c.new_page()
     p.set_default_timeout(30000)
@@ -29,7 +29,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     with p.expect_download() as d:
         p.get_by_text("Word",exact=True).click()
     assert "导入测试" in zipfile.ZipFile(d.value.path()).read("word/document.xml").decode()
+    p.once("dialog",lambda d:d.accept())
     p.get_by_text("恢复原版",exact=True).click()
+    put(dict(id=uid,sections=["导入测试 [1]"]*4))
+    expect(p.locator(".print")).to_contain_text("导入测试")
     print("brief OK")
     menu.nth(1).click()
     n=next(x for x in json.load(open("public/library.json"))["items"] if x["id"]=="H249115aabf")
@@ -43,6 +46,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     put(data)
     expect(p.locator(".pair").last).to_contain_text(data["paragraphs"][-1])
     assert len(p.pdf())>10000
+    p.once("dialog",lambda d:d.accept())
     p.get_by_text("恢复原版",exact=True).click()
     p.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined})")
     p.locator(".exchange button").nth(1).click()
@@ -50,4 +54,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     box.evaluate("""(el,t)=>{let d=new DataTransfer();d.setData('text/plain',t);el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true}))}""",json.dumps(data))
     expect(p.locator(".pair").last).to_contain_text(data["paragraphs"][-1])
     print("article, PDF, manual OK",len(paragraphs))
-    b.close()
+    c.close()
+    c=launch()
+    p=c.new_page()
+    calls=[]
+    p.on("request",lambda r:calls.append(r.url) if "/api/read" in r.url else None)
+    p.goto("https://arab-monitor-v2.vercel.app/#已保存")
+    expect(p.locator("article")).to_have_count(2)
+    p.locator("article").filter(has_text="研究简报").locator(".title").click()
+    expect(p.locator(".print")).to_contain_text("导入测试")
+    p.get_by_text("← 返回已保存").click()
+    p.locator("article").filter(has_text="双语翻译").locator(".title").click()
+    expect(p.locator(".pair").last).to_contain_text(data["paragraphs"][-1])
+    assert not calls,calls
+    print("browser restart OK, no translation requests")
+    c.close()

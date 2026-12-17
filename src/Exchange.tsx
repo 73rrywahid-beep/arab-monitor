@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { News } from "./main";
 
 type Task = { id: string; prompt: string; count: number; sources?: number };
@@ -96,16 +96,65 @@ export function decode(task: Task, raw: string): string[] {
     }
   return lines.map((x) => x.trim());
 }
-export function useAnswer(task: Task) {
+import type { Story } from "./Reader";
+type Info = { n: News; story: Story } | { label: string; materials: News[] };
+export type Entry = { key: string; at: number; answer: string[]; info: Info };
+export function shelf(): Entry[] {
+  return Object.keys(localStorage)
+    .filter((k) => k.startsWith("am-answer:"))
+    .flatMap((key) => {
+      try {
+        const v = JSON.parse(localStorage.getItem(key) || "null");
+        return v?.info && v.key === key ? [v] : [];
+      } catch {
+        return [];
+      }
+    })
+    .sort((a, b) => b.at - a.at);
+}
+export function storedStory(n: News) {
+  const item = shelf().find(
+    (x) => "n" in x.info && x.info.n.id === n.id && x.info.n.u === n.u,
+  );
+  return item && "story" in item.info ? item.info.story : null;
+}
+export function useAnswer(task: Task, info?: Info) {
   const [, refresh] = useState(0);
   const key = "am-answer:" + task.id;
-  const answer = JSON.parse(sessionStorage.getItem(key) || "null") as
-    string[] | null;
+  const legacy = sessionStorage.getItem(key);
+  const answer: string[] | null =
+    JSON.parse(localStorage.getItem(key) || "null")?.answer ||
+    JSON.parse(legacy || "null");
   function save(a: string[] | null) {
-    if (a) sessionStorage.setItem(key, JSON.stringify(a));
-    else sessionStorage.removeItem(key);
+    if (a) {
+      try {
+        localStorage.setItem(
+          key,
+          JSON.stringify({ key, at: Date.now(), info, answer: a }),
+        );
+      } catch {
+        throw Error(
+          "本机存储空间不足或不可用。请先导出旧资料并腾出空间，再导入。",
+        );
+      }
+    } else localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
     refresh((v) => v + 1);
   }
+  useEffect(() => {
+    if (legacy && answer && info && !localStorage.getItem(key)) {
+      try {
+        save(answer);
+      } catch {
+        /* Keep legacy tab copy */
+      }
+    }
+    function sync(e: StorageEvent) {
+      if (!e.key || e.key === key) refresh((v) => v + 1);
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [key]);
   return {
     answer,
     bar: task.id && (
@@ -130,7 +179,7 @@ function Exchange({
       save(decode(task, raw));
       M(false);
       C(false);
-      S("已自动排版，请核对后导出。");
+      S("已自动保存到本机，可从「已保存」查看。");
     } catch (e) {
       S((e as Error).message);
       M(true);
@@ -165,6 +214,8 @@ function Exchange({
       {active && (
         <button
           onClick={() => {
+            if (!confirm("恢复原版会删除本机保存的此份导入内容，确定继续？"))
+              return;
             save(null);
             S("");
           }}
@@ -174,7 +225,7 @@ function Exchange({
       )}
       <small role="status">
         {message ||
-          "在 ChatGPT 粘贴并发送，复制回答代码块后回此导入。回答仅保留在当前标签页。"}{" "}
+          "在 ChatGPT 粘贴并发送，复制回答代码块后回此导入。导入后自动保存在此浏览器。"}{" "}
         {message && (
           <a href="https://chatgpt.com/" target="_blank" rel="noreferrer">
             打开 ChatGPT ↗

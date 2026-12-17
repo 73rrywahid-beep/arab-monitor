@@ -1,7 +1,7 @@
-import { articleTask, useAnswer } from "./Exchange";
+import { articleTask, useAnswer, storedStory } from "./Exchange";
 import { useEffect, useState } from "react";
 import type { News } from "./main";
-type Story = {
+export type Story = {
   title: string;
   paragraphs: string[];
   fingerprint: string;
@@ -26,12 +26,20 @@ function extractSummary(lines: string[]) {
   return selected.join(" ") || lines[1];
 }
 export function Reader({ n, close }: { n: News; close: () => void }) {
-  const [story, A] = useState<Story>(),
+  const [snapshot] = useState(() => storedStory(n));
+  const [story, A] = useState<Story | undefined>(snapshot || undefined),
     [cloud, Z] = useState<string[]>([]),
     [error, E] = useState(""),
     [progress, P] = useState("正在从信源读取原文…"),
     [retry, R] = useState(0);
   useEffect(() => {
+    if (
+      snapshot &&
+      localStorage.getItem("am-answer:" + n.id + "-" + snapshot.fingerprint)
+    ) {
+      P("");
+      return;
+    }
     const abort = new AbortController();
     async function request(suffix = "") {
       const response = await fetch(
@@ -92,7 +100,11 @@ export function Reader({ n, close }: { n: News; close: () => void }) {
       story?.title || "",
       story?.paragraphs || [],
     ),
+    story ? { n, story } : undefined,
   );
+  useEffect(() => {
+    if (snapshot && !answer) R((v) => v + 1);
+  }, [!!answer]);
   const zh = answer ? [answer[0], ...answer.slice(2)] : cloud;
   const complete =
     !!answer ||

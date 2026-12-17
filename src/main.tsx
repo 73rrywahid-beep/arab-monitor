@@ -1,4 +1,4 @@
-import { heads, reportTask, useAnswer } from "./Exchange";
+import { heads, reportTask, useAnswer, shelf } from "./Exchange";
 import { Reader } from "./Reader";
 import { Atlas } from "./Atlas";
 import { buildBrief } from "./brief";
@@ -63,6 +63,7 @@ const pages = [
   "多语种检索",
   free ? "免费模式" : "模型与额度",
   "区域热度地图",
+  "已保存",
 ];
 const icons = [
   Globe2,
@@ -75,6 +76,7 @@ const icons = [
   Search,
   Settings,
   MapPinned,
+  FileText,
 ];
 const repository =
   import.meta.env.VITE_REPOSITORY || "73rrywahid-beep/arab-monitor";
@@ -521,26 +523,13 @@ function App({
   const materials = refs.length ? refs : report ? [] : related.slice(0, 10);
   const label =
     edition.date + "　｜　" + (report ? scope || "综合研判" : subject);
-  const { answer, bar } = useAnswer(reportTask(label, materials));
+  const { answer, bar } = useAnswer(reportTask(label, materials), {
+    label,
+    materials,
+  });
   const imported = materials.length > 0 && answer;
-  const lines = imported
-    ? [
-        "阿拉伯世界媒体监测简报",
-        label + "　｜　ChatGPT 导入 · 未独立核实",
-        ...heads.flatMap((h, i) => [
-          "一二三四"[i] + "、" + h,
-          ...imported[i]
-            .split(/\n+/)
-            .filter(Boolean)
-            .map((t) => "　　" + t),
-        ]),
-        "五、资料索引",
-        ...materials.flatMap((n, i) => [
-          "[" + (i + 1) + "] " + n.d + "　" + n.m + "　" + n.zh,
-          n.u,
-        ]),
-      ]
-    : original;
+  const lines = imported ? formatReport(label, materials, imported) : original;
+
   return (
     <>
       <aside className={mobile ? "show" : ""}>
@@ -777,6 +766,7 @@ function App({
               {list(rows)}
             </>
           )}
+          {p === 10 && <Shelf read={Read} />}
           {p === 9 && <Atlas items={items} list={list} />}
           {p === 5 && (
             <section>
@@ -1063,3 +1053,108 @@ fetch("/library.json")
     }
   })
   .catch(() => root.render("新闻库加载失败，请刷新重试"));
+
+function formatReport(label: string, materials: News[], imported: string[]) {
+  return [
+    "阿拉伯世界媒体监测简报",
+    label + "　｜　ChatGPT 导入 · 未独立核实",
+    ...heads.flatMap((h, i) => [
+      "一二三四"[i] + "、" + h,
+      ...imported[i]
+        .split(/\n+/)
+        .filter(Boolean)
+        .map((t) => "　　" + t),
+    ]),
+    "五、资料索引",
+    ...materials.flatMap((n, i) => [
+      "[" + (i + 1) + "] " + n.d + "　" + n.m + "　" + n.zh,
+      n.u,
+    ]),
+  ];
+}
+function Shelf({ read }: { read: (n: News) => void }) {
+  const [selected, set] = state(""),
+    [, update] = state(0);
+  useEffect(() => {
+    function changed() {
+      update((x) => x + 1);
+    }
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
+  const all = shelf();
+  const current = all.find((x) => x.key === selected);
+  if (current && "label" in current.info) {
+    const lines = formatReport(
+      current.info.label,
+      current.info.materials,
+      current.answer,
+    );
+    return (
+      <>
+        <section>
+          <button onClick={() => set("")}>← 返回已保存</button>
+          <button onClick={() => word(lines)}>Word</button>
+          <button onClick={() => print()}>打印 / PDF</button>
+        </section>
+        <section className="print paper">
+          {lines.map((t, i) =>
+            i === 0 ? (
+              <h2 className="docTitle" key={i}>
+                {t}
+              </h2>
+            ) : /^https?:/.test(t) ? (
+              <a key={i} href={t}>
+                {t}
+              </a>
+            ) : /^[一二三四五]、/.test(t) ? (
+              <h3 key={i}>{t}</h3>
+            ) : (
+              <p key={i}>{t}</p>
+            ),
+          )}
+        </section>
+      </>
+    );
+  }
+  const size = JSON.stringify(all).length * 2;
+  return (
+    <section>
+      <h2>本机资料库 · {all.length} 份</h2>
+      <p>
+        导入后自动保存，约 {(size / 1048576).toFixed(2)}{" "}
+        MB。仅在此设备的当前浏览器可见。清除网站数据会删除资料，重要内容请另存文件。
+      </p>
+      {!all.length && (
+        <p>在报道详情或每日情报简报中导入 ChatGPT 回答后，即可在这里查看。</p>
+      )}
+      {all.map(({ info, answer, key, at }) => (
+        <article key={key}>
+          <div>
+            <small>
+              {"n" in info ? "双语翻译 · " + info.n.m : "研究简报"}　保存于{" "}
+              {new Date(at).toLocaleString("zh-CN")}
+            </small>
+            <br />
+            <button
+              className="title"
+              onClick={() => ("n" in info ? read(info.n) : set(key))}
+            >
+              {"n" in info ? answer[0] : info.label}
+            </button>
+          </div>
+          <button
+            onClick={() => {
+              if (confirm("确定删除本机这份资料？")) {
+                localStorage.removeItem(key);
+                update((x) => x + 1);
+              }
+            }}
+          >
+            删除
+          </button>
+        </article>
+      ))}
+    </section>
+  );
+}
