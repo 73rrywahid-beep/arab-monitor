@@ -1,3 +1,4 @@
+import { Local } from "./Local";
 import { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -813,6 +814,13 @@ function App({
                   ),
                 )}
               </section>
+              {free && (
+                <Local
+                  key={version + subject}
+                  brief={lines.slice(0, 9).join("\n")}
+                  news={refs.length ? refs : related.slice(0, 6)}
+                />
+              )}
               {!free && (
                 <Assistant
                   key={version + subject}
@@ -835,7 +843,10 @@ function App({
                 <p>
                   打开网站会尝试读取原公开仓库的新闻更新。若无法连接，保留本站内置档案。刷新只会重新读取数据，不触发抓取或付费翻译。
                 </p>
-                <p>实时翻译、AI 追问和付费模型测试已关闭。</p>
+                <p>
+                  点开新闻或简报可使用本地 AI，或复制材料到 ChatGPT
+                  官网。本站不调用付费 API。
+                </p>
               </section>
             ) : (
               <SettingsPanel />
@@ -869,7 +880,7 @@ function App({
                 </section>
               ))}
             </div>
-            {!free && <Assistant news={detail} />}
+            {free ? <Local news={detail} /> : <Assistant news={detail} />}
           </div>
         </div>
       )}

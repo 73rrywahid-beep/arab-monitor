@@ -321,3 +321,17 @@ textarea {
     color: black;
   }
 }
+.local h3:not(:first-child),
+.local details {
+  margin-top: 16px;
+}
+.local summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.local p {
+  margin: 8px 0;
+}
+.local textarea {
+  min-height: 76px;
+}

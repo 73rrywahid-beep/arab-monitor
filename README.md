@@ -32,6 +32,16 @@ python monitor.py serve
 
 ## 当前个人免费部署
 
-[打开免费版](https://arab-monitor-v2.vercel.app)。独立 Vercel Hobby 项目，仅发布前端与公开数据。没有模型密钥、Redis 连接、服务端函数或自动触发采集的按钮。刷新时只读取原公开仓库 main 的 data.js，按 JSON 解析，追加未收录的新闻 ID。已有记录、模型简报和信源配置采用部署时快照。读取失败时显示内置库。若旧站的 Actions 原已配置付费模型，其独立费用不受此部署影响。
+[打开免费版](https://arab-monitor-v2.vercel.app)。独立 Vercel Hobby 项目，仅发布前端与公开数据。没有模型密钥、Redis 连接、服务端函数或自动触发采集的按钮。可使用设备端模型或手动转到 ChatGPT。刷新时只读取原公开仓库 main 的 data.js，按 JSON 解析，追加未收录的新闻 ID。已有记录、模型简报和信源配置采用部署时快照。读取失败时显示内置库。若旧站的 Actions 原已配置付费模型，其独立费用不受此部署影响。
 
 免费构建与完整版共用源码。执行 node free-package.js，使用输出的独立目录作为 Vercel 项目根目录，框架选 Vite、构建命令 npm run build、输出目录 dist。构建从锁定提交下载原始档案并验证 SHA-256，上传目录不含 API。这个部署按文件发布，代码更新需要重新发布。线上测试可执行 TEST_URL=https://arab-monitor-v2.vercel.app TEST_FREE=1 python e2e.py。
+
+## 免费版翻译与追问
+
+打开报道详情，选择「用 Google 翻译原文网页」可在新标签页查看译文，原文网址将发送给 Google。网站可能阻止翻译或限制正文访问。这时可把有权使用的原文粘贴进正文框，浏览器支持 Translator API 时可直接翻译，首次使用可能下载语言包。
+
+新闻、报道对照和简报均支持「复制材料并打开 ChatGPT」。按钮把用户提供的材料、问题及所选新闻出处写入剪贴板，在官网由用户自行登录、粘贴和发送。若弹窗被拦截，可点击下方官网链接。不会自动发送问题或读取 ChatGPT 回复。使用哪个账号、可用额度和模型均由官网决定。官方对[远程托管应用的套餐授权](https://developers.openai.com/siwc/token-sharing-open-source)要求另行申请，此部署没有集成 Plus OAuth。
+
+可选的本地模型由 WebLLM 在设备上执行，不请求付费 API。需要 WebGPU、约 2 GB 可用显存及网络。模型为 Qwen2.5-1.5B-Instruct-q4f32_1-MLC，权重约 869 MB，另有运行时和词表。点击下载才会请求 GitHub、Hugging Face 等模型资源，清除缓存或切换浏览器可能需要重新下载。模型质量与翻译准确度有限，请核对原文。为适配上下文，站内追问只传前五条摘要片段、简报片段及最近两轮对话到本地模型。关闭详情会清空当前对话。若设备不支持，使用官网入口。
+
+运行 python e2e_local.py 检查线上免费版的剪贴板、来源链接、简报与对照路径。测试会阻止访问 ChatGPT，不下载权重，不产生付费调用。实际生成效果需要在有 WebGPU 的设备上验收。

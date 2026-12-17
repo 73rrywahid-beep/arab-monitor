@@ -20,6 +20,7 @@
   },
   "homepage": "https://github.com/73rrywahid-beep/arab-monitor#readme",
   "dependencies": {
+    "@mlc-ai/web-llm": "^0.2.89",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "docx": "^9.17.0",

@@ -5,6 +5,7 @@ const out = fs.mkdtempSync(path.resolve("free-site-"));
 for (const f of [
   "package-lock.json",
   "src/main.tsx",
+  "src/Local.tsx",
   "src/style.css",
   "src/regions.ts",
   "index.html",
