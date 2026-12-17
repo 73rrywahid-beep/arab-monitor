@@ -7,6 +7,11 @@ on:
     - cron: "0 11 * * *"
   workflow_dispatch:
     inputs:
+      dry_run:
+        description: "隔离试采（不加载模型凭证，不提交）"
+        type: boolean
+        required: false
+        default: false
       topic:
         description: "主题检索（留空则执行常规抓取）"
         required: false
@@ -24,12 +29,26 @@ jobs:
       TOPIC: ${{ github.event.inputs.topic }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: ${{ inputs.dry_run != true }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Validate collection without credentials
+        if: inputs.dry_run == true
+        run: |
+          if [ -n "$TOPIC" ]; then python monitor.py topic "$TOPIC"; else python monitor.py; fi
+          python - <<'PYTHON'
+          import json, subprocess
+          before=json.loads(subprocess.check_output(["git","show","HEAD:store.json"]))
+          after=json.load(open("store.json"))
+          assert all(after["items"][k]==v for k,v in before["items"].items())
+          print("保留旧记录",len(before["items"]),"新增",len(after["items"])-len(before["items"]))
+          PYTHON
       - name: Run
+        if: inputs.dry_run != true
         env:
           REDIS_URL: ${{ secrets.REDIS_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -58,6 +77,7 @@ jobs:
         run: |
           if [ -n "$TOPIC" ]; then python monitor.py topic "$TOPIC"; else python monitor.py; fi
       - name: Commit data
+        if: inputs.dry_run != true
         run: |
           git config user.name "monitor-bot"
           git config user.email "monitor-bot@users.noreply.github.com"
