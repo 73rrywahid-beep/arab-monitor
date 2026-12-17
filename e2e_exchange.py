@@ -16,22 +16,28 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         op.value.close()
         p.bring_to_front()
         clip=p.evaluate("navigator.clipboard.readText()")
+        if "刊号 " in clip: return re.search(r"刊号 (B[0-9a-f]+)",clip)[1],clip
         return re.search(r'"id":"([^"]+)"',clip)[1],clip
     def put(obj):
         p.evaluate("x=>navigator.clipboard.writeText(x)",'\x60\x60\x60json\n'+json.dumps(obj,ensure_ascii=False)+'\n\x60\x60\x60')
         p.locator(".exchange button").nth(1).click()
     menu.nth(6).click()
     uid,clip=prompt()
-    put(dict(id=uid,sections=["[9999]"]*4))
+    assert "JSON" not in clip
+    def brief(body):
+        text="阿拉伯世界媒体监测简报\n刊号 "+uid+"\n"+"".join(h+"\n"+body+"\n" for h in re.findall(r"^[一二三四]、.*$",clip,re.M)[:4])
+        p.evaluate("x=>navigator.clipboard.writeText(x)",text)
+        p.locator(".exchange button").nth(1).click()
+    brief("[9999]")
     expect(p.locator(".exchange small")).to_contain_text("有效资料编号")
-    put(dict(id=uid,sections=["导入测试 [1]"]*4))
+    brief("导入测试 [1]")
     expect(p.locator(".print")).to_contain_text("导入测试")
     with p.expect_download() as d:
         p.get_by_text("Word",exact=True).click()
     assert "导入测试" in zipfile.ZipFile(d.value.path()).read("word/document.xml").decode()
     p.once("dialog",lambda d:d.accept())
     p.get_by_text("恢复原版",exact=True).click()
-    put(dict(id=uid,sections=["导入测试 [1]"]*4))
+    brief("导入测试 [1]")
     expect(p.locator(".print")).to_contain_text("导入测试")
     print("brief OK")
     menu.nth(1).click()
