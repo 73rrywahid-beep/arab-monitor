@@ -4,7 +4,17 @@ import path from "node:path";
 const out = fs.mkdtempSync(path.resolve("free-site-"));
 for (const f of [
   "package-lock.json",
+  "requirements.txt",
+  "gateway.py",
+  "api/read.py",
+  "engines.py",
+  ".python-version",
   "src/main.tsx",
+  "src/brief.ts",
+  "src/Atlas.tsx",
+  "src/Reader.tsx",
+  "src/research.css",
+  "src/borders.json",
   "src/Local.tsx",
   "src/style.css",
   "src/regions.ts",

@@ -533,6 +533,8 @@ if __name__ == "__main__":
         check()
     elif cmd == "serve":
         from api.ai import app
+        from api.read import read
+        app.add_url_rule("/api/read",view_func=read)
 
         app.run(host="127.0.0.1", port=5000)
     elif cmd == "topic" and len(sys.argv) > 2:

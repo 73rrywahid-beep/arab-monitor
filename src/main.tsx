@@ -1,3 +1,8 @@
+import { Reader } from "./Reader";
+import { Atlas } from "./Atlas";
+import { buildBrief } from "./brief";
+import { MapPinned } from "lucide-react";
+import "./research.css";
 import { Local } from "./Local";
 import { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -18,7 +23,7 @@ import {
 } from "lucide-react";
 import { RG, NOTE } from "./regions";
 import "./style.css";
-type News = {
+export type News = {
   id: string;
   t: string;
   zh: string;
@@ -56,6 +61,7 @@ const pages = [
   "每日情报简报",
   "多语种检索",
   free ? "免费模式" : "模型与额度",
+  "区域热度地图",
 ];
 const icons = [
   Globe2,
@@ -67,6 +73,7 @@ const icons = [
   FileText,
   Search,
   Settings,
+  MapPinned,
 ];
 const repository =
   import.meta.env.VITE_REPOSITORY || "73rrywahid-beep/arab-monitor";
@@ -316,6 +323,8 @@ function App({
     [q, Q] = state(""),
     [filters, F] = state<Record<string, string>>({}),
     [limit, L] = state(30),
+    [reading, Read] = state<News | null>(null),
+    [scope, Scope] = state(""),
     [detail, D] = state<News[]>([]),
     [selected, S] = state<News[]>([]),
     [mobile, U] = state(false),
@@ -324,13 +333,16 @@ function App({
     [stars, A] = state<string[]>(JSON.parse(localStorage.stars || "[]"));
   useEffect(() => {
     window.onkeydown = (e) => {
-      if (e.key === "Escape") D([]);
+      if (e.key === "Escape") {
+        if (reading) Read(null);
+        else D([]);
+      }
     };
     window.onhashchange = () => {
       let i = pages.indexOf(decodeURIComponent(location.hash.slice(1)));
       if (i >= 0 && p !== i) go(i);
     };
-  }, [p]);
+  }, [p, reading]);
   function go(i: number, f: Record<string, string> = {}, text = "") {
     P(i);
     Q(text);
@@ -411,6 +423,9 @@ function App({
               {n.s}
             </div>
           </div>
+          <button className="detailBtn" onClick={() => Read(n)}>
+            详情
+          </button>
         </article>
       ))}
       {a.length > limit && (
@@ -439,7 +454,12 @@ function App({
         topics: { 报道选读: { digest: true, ids: picked.map((n) => n.id) } },
       };
     });
-  const editions = [...archive, ...digests].sort((a, b) =>
+  const reports = digests.map(({ date }) => ({
+    date,
+    version: "研究简报",
+    topics: { 研究简报: { report: true } },
+  }));
+  const editions = [...reports, ...archive, ...digests].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
   const edition = editions[version],
@@ -447,40 +467,45 @@ function App({
       ? topic
       : Object.keys(edition.topics)[0],
     b = edition.topics[subject];
-  const refs: News[] = (b.ids || [])
-    .map((id: string) => items.find((n) => n.id === id))
-    .filter(Boolean);
+  const report = b.report ? buildBrief(items, edition.date, scope) : null;
+  const refs: News[] = report
+    ? report.refs
+    : (b.ids || [])
+        .map((id: string) => items.find((n) => n.id === id))
+        .filter(Boolean);
   const related = items
     .filter((n) => n.d === edition.date)
     .sort((a, b) => b.im - a.im);
-  const lines = b.digest
-    ? [
-        edition.date + " · 当日报道选读",
-        "按重要性排序，每家媒体最多一条。以下为报道摘要，尚待核实。",
-        ...refs.flatMap((n, i) => [
-          "[" + (i + 1) + "] " + n.zh + " · " + n.m,
-          n.s,
-          n.u,
-        ]),
-      ]
-    : [
-        edition.date + " · " + subject,
-        b.title || subject,
-        "AI 研判 · 局势概述",
-        b.overview,
-        "对华影响",
-        b.china_impact,
-        "趋势展望",
-        b.outlook,
-        refs.length
-          ? "证据索引"
-          : "历史简报未记录逐条引用 · 下列报道仅为日期匹配。原列信源 " +
-            (b.key_sources || []).join("、"),
-        ...(refs.length ? refs : related.slice(0, 10)).flatMap((n, i) => [
-          "[" + (i + 1) + "] " + n.zh + " · " + n.m,
-          n.u,
-        ]),
-      ];
+  const lines = report
+    ? report.lines
+    : b.digest
+      ? [
+          edition.date + " · 当日报道选读",
+          "按重要性排序，每家媒体最多一条。以下为报道摘要，尚待核实。",
+          ...refs.flatMap((n, i) => [
+            "[" + (i + 1) + "] " + n.zh + " · " + n.m,
+            n.s,
+            n.u,
+          ]),
+        ]
+      : [
+          edition.date + " · " + subject,
+          b.title || subject,
+          "AI 研判 · 局势概述",
+          b.overview,
+          "对华影响",
+          b.china_impact,
+          "趋势展望",
+          b.outlook,
+          refs.length
+            ? "证据索引"
+            : "历史简报未记录逐条引用 · 下列报道仅为日期匹配。原列信源 " +
+              (b.key_sources || []).join("、"),
+          ...(refs.length ? refs : related.slice(0, 10)).flatMap((n, i) => [
+            "[" + (i + 1) + "] " + n.zh + " · " + n.m,
+            n.u,
+          ]),
+        ];
   return (
     <>
       <aside className={mobile ? "show" : ""}>
@@ -584,6 +609,10 @@ function App({
                   </button>
                 ))}
               </section>
+              <button className="mapJump" onClick={() => go(9)}>
+                <MapPinned size={18} /> 区域热度地图　按国家、主题和日期查阅报道
+                →
+              </button>
               <div className="grid">
                 {bars("国家", day)}
                 {bars("主题", day)}
@@ -713,6 +742,7 @@ function App({
               {list(rows)}
             </>
           )}
+          {p === 9 && <Atlas items={items} list={list} />}
           {p === 5 && (
             <section>
               <p>
@@ -779,6 +809,7 @@ function App({
                   aria-label="版本"
                   value={version}
                   onChange={(e) => {
+                    Scope("");
                     V(+e.target.value);
                     T("");
                   }}
@@ -798,32 +829,61 @@ function App({
                     {x}
                   </button>
                 ))}
+                {report && (
+                  <select
+                    aria-label="简报专题"
+                    value={scope}
+                    onChange={(e) => Scope(e.target.value)}
+                  >
+                    <option value="">综合研判</option>
+                    {[...new Set(related.map((n) => n.tp))].map((tp) => (
+                      <option key={tp}>{tp}</option>
+                    ))}
+                  </select>
+                )}
                 <button onClick={() => word(lines)}>Word</button>
                 <button onClick={() => print()}>打印 / PDF</button>
               </section>
-              <section className="print">
+              <section className="print paper">
                 {lines.map((x, i) =>
                   /^https?:\/\//.test(x) ? (
                     <a key={i} href={x}>
                       {x}
                     </a>
-                  ) : i < 9 && i % 2 === 0 ? (
+                  ) : report && i === 0 ? (
+                    <h2 className="docTitle" key={i}>
+                      {x}
+                    </h2>
+                  ) : report && /^（/.test(x) ? (
+                    <h4 key={i}>{x}</h4>
+                  ) : (
+                      report ? /^[一二三四]、/.test(x) : i < 9 && i % 2 === 0
+                    ) ? (
                     <h3 key={i}>{x}</h3>
                   ) : (
                     <p key={i}>{x}</p>
                   ),
                 )}
               </section>
+              {report && refs.length > 0 && (
+                <details className="refs" open>
+                  <summary>引用报道 · 查看原文与译文</summary>
+                  {list(refs)}
+                </details>
+              )}
               {free && (
                 <Local
-                  key={version + subject}
-                  brief={lines.slice(0, 9).join("\n")}
+                  key={version + subject + scope}
+                  brief={(report
+                    ? lines.filter((x) => !x.startsWith("http"))
+                    : lines.slice(0, 9)
+                  ).join("\n")}
                   news={refs.length ? refs : related.slice(0, 6)}
                 />
               )}
               {!free && (
                 <Assistant
-                  key={version + subject}
+                  key={version + subject + scope}
                   brief={b}
                   news={refs.length ? refs : related.slice(0, 6)}
                 />
@@ -868,6 +928,9 @@ function App({
                     {n.ts} · <Link n={n} />
                   </small>
                   <h2>{n.zh}</h2>
+                  <button className="detailBtn" onClick={() => Read(n)}>
+                    详情
+                  </button>
                   <p dir="auto">{n.t}</p>
                   <h3>报道摘要 · 待核实</h3>
                   <p dir="auto">{n.s}</p>
@@ -881,6 +944,18 @@ function App({
               ))}
             </div>
             {free ? <Local news={detail} /> : <Assistant news={detail} />}
+          </div>
+        </div>
+      )}
+      {reading && (
+        <div className="mask reading" onClick={() => Read(null)}>
+          <div
+            className="dialog"
+            role="dialog"
+            aria-label="双语详情"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Reader key={reading.id} n={reading} close={() => Read(null)} />
           </div>
         </div>
       )}

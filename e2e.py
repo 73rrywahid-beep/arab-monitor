@@ -36,8 +36,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
                 p.get_by_text("Word", exact=True).click()
             assert "word/document.xml" in zipfile.ZipFile(d.value.path()).namelist()
             assert len(p.pdf()) > 2000
-            for j in range(p.locator("select option").count()):
-                p.locator("select").select_option(index=j)
+            for j in range(p.locator("select[aria-label=版本] option").count()):
+                p.locator("select[aria-label=版本]").select_option(index=j)
         if i == 7:
             p.locator("input[type=search]").fill("غزة")
             p.locator("article").first.wait_for()

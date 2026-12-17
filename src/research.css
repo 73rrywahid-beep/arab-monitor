@@ -1,0 +1,255 @@
+body aside {
+  overflow-y: auto;
+}
+body aside button:last-child {
+  margin-top: 4px;
+}
+article > div {
+  min-width: 0;
+  flex: 1;
+}
+button.detailBtn {
+  white-space: nowrap;
+  color: var(--accent);
+  padding: 5px 12px;
+  align-self: center;
+}
+button.mapJump {
+  margin: 0 0 18px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 22px;
+  color: var(--accent);
+}
+body .reading {
+  z-index: 22;
+}
+body .reading .dialog {
+  padding: 0;
+  width: min(1180px, 97%);
+  overscroll-behavior: contain;
+}
+body:has(.mask) {
+  overflow: hidden;
+}
+.readerActions {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 3%;
+  z-index: 2;
+}
+.readerActions a {
+  margin-left: 12px;
+}
+.reader .paper,
+.work .paper {
+  padding: 32px 5%;
+  line-height: 1.95;
+}
+.paper .mast,
+.paper footer {
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  border-top: 2px solid var(--accent);
+  padding: 14px 0;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.paper .mast {
+  margin: 0;
+}
+.paper .docTitle {
+  text-align: center;
+  font-family: serif;
+  font-size: 28px;
+  letter-spacing: 0.1em;
+  padding: 14px 0 18px;
+  border-bottom: 3px double currentColor;
+}
+.paper .docTitle + p {
+  text-align: center;
+  color: var(--dim);
+}
+.paper h3 {
+  margin: 1.4em 0 0.6em;
+  font-size: 18px;
+}
+.paper h4 {
+  font-size: 16px;
+  margin: 1em 0 0.4em;
+}
+.paper p {
+  margin: 0.65em 0;
+}
+.paper a {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 26px 1fr 1fr;
+  gap: 18px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.pair [lang="ar"] {
+  font-size: 18px;
+  line-height: 2;
+}
+.pair > div:last-child {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+}
+.mapHead,
+.legend {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mapHead h3 {
+  margin: 0;
+}
+.geo {
+  overflow: auto;
+  margin: 14px 0 4px;
+  background: #eff6fa;
+  border-radius: 5px;
+}
+.geo svg {
+  display: block;
+  width: 100%;
+  min-width: 670px;
+  max-height: 560px;
+}
+.geo path {
+  stroke: #fff;
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+}
+.geo g {
+  cursor: pointer;
+}
+.geo g:hover path,
+.geo g:focus path,
+.geo g path.picked {
+  stroke: #d18714;
+  stroke-width: 3;
+}
+.geo text {
+  font-weight: 600;
+  font-size: 12px;
+  pointer-events: none;
+}
+.legend {
+  justify-content: flex-start;
+  gap: 14px;
+  font-size: 12px;
+  padding: 8px 0;
+}
+.legend i {
+  display: inline-block;
+  width: 19px;
+  height: 10px;
+  margin-right: 5px;
+}
+.work hr {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+#timeline {
+  scroll-margin-top: 90px;
+}
+#timeline summary,
+.refs summary {
+  font-size: 15px;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+  color: var(--accent);
+}
+@media screen and (max-width: 650px) {
+  .pair {
+    display: block;
+  }
+  .pair > div:last-child {
+    border: 0;
+    padding: 8px 0 0;
+  }
+  .readerActions button {
+    padding: 7px;
+  }
+  .readerActions a {
+    font-size: 12px;
+    margin: 0;
+  }
+  button.detailBtn {
+    padding: 5px;
+    align-self: flex-start;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 15mm;
+  }
+  html body:has(.mask) {
+    overflow: visible;
+  }
+  body:has(.reading) #root > *:not(.reading),
+  .reading .readerActions {
+    display: none !important;
+  }
+  body .reading,
+  body .reading .dialog,
+  body .reading .reader,
+  body .reading .paper,
+  body .work .paper {
+    display: block;
+    position: static;
+    inset: auto;
+    overflow: visible;
+    max-height: none;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    color: #111;
+    background: white;
+    border: 0;
+  }
+  .paper {
+    font: 11pt/1.65 serif;
+    --dim: #444;
+    --accent: #173b50;
+    --line: #aaa;
+  }
+  .paper h2,
+  .paper h3,
+  .paper h4 {
+    break-after: avoid;
+  }
+  .pair,
+  .paper footer {
+    break-inside: avoid;
+  }
+  .pair {
+    gap: 9px;
+    grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr);
+    font-size: 10.5pt;
+  }
+  .pair [lang="ar"] {
+    font-size: 12pt;
+  }
+  .paper footer {
+    font-size: 9pt;
+    letter-spacing: 0;
+  }
+  .paper a {
+    color: #183649;
+    word-break: break-all;
+  }
+}
