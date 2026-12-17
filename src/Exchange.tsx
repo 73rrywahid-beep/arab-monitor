@@ -67,24 +67,24 @@ export function decode(task: Task, raw: string): string[] {
     !raw.trim().startsWith("```")
   ) {
     const rows = raw
-      .replace(/\\*\\*/g, "")
-      .split(/\\r?\\n/)
-      .map((x) => x.trim().replace(/^#+\\s*/, ""));
+      .replace(/\*\*/g, "")
+      .split(/\r?\n/)
+      .map((x) => x.trim().replace(/^#+\s*/, ""));
     const issue = rows
       .slice(0, 8)
       .join(" ")
-      .match(/刊号[：:\\s]*(B[0-9a-f]+)/i);
+      .match(/刊号[：:\s]*(B[0-9a-f]+)/i);
     if (!issue) throw Error("请从刊头到末段复制完整简报，保留刊号和四个小标题");
     const sections: string[] = [];
     for (const row of rows) {
       const title = row
-        .replace(/^[一二三四1-4][、.．]\\s*/, "")
+        .replace(/^[一二三四1-4][、.．]\s*/, "")
         .replace(/[：:]$/, "");
       if (heads.includes(title)) {
         if (title !== heads[sections.length])
           throw Error("请按原顺序保留四个小标题");
         sections.push("");
-      } else if (sections.length) sections[sections.length - 1] += row + "\\n";
+      } else if (sections.length) sections[sections.length - 1] += row + "\n";
     }
     obj = { id: issue[1], sections };
   } else
