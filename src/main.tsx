@@ -44,6 +44,7 @@ type Feed = {
   ty: string;
   note?: string;
 };
+const free = import.meta.env.VITE_FREE_ONLY === "1";
 const pages = [
   "全球情报总览",
   "新闻数据库",
@@ -53,7 +54,7 @@ const pages = [
   "媒体信源",
   "每日情报简报",
   "多语种检索",
-  "模型与额度",
+  free ? "免费模式" : "模型与额度",
 ];
 const icons = [
   Globe2,
@@ -524,13 +525,20 @@ function App({
           >
             <SunMoon size={18} />
           </button>
-          <a href={actions} target="_blank" rel="noreferrer">
-            <RefreshCw size={15} /> 手动更新
-          </a>
+          {free ? (
+            <button onClick={() => location.reload()}>
+              <RefreshCw size={15} /> 刷新
+            </button>
+          ) : (
+            <a href={actions} target="_blank" rel="noreferrer">
+              <RefreshCw size={15} /> 手动更新
+            </a>
+          )}
         </nav>
         <div className="work">
           <small>
-            情报研究　/　{pages[p]}　　 数据更新 {updated}
+            {free ? "免费模式" : "情报研究"}　/　{pages[p]}　　 数据更新{" "}
+            {updated}
           </small>
           <h1>{pages[p]}</h1>
           {selected.length > 0 && (
@@ -608,7 +616,7 @@ function App({
                         　Google 新闻 {x} ↗
                       </a>
                     ))}
-                  <p>自动翻译与采集请在顶部手动更新中填写 topic。</p>
+                  {!free && <p>自动翻译与采集请在顶部手动更新中填写 topic。</p>}
                 </section>
               )}
               {[2, 3, 4].includes(p) && (
@@ -805,16 +813,33 @@ function App({
                   ),
                 )}
               </section>
-              <Assistant
-                key={version + subject}
-                brief={b}
-                news={refs.length ? refs : related.slice(0, 6)}
-              />
+              {!free && (
+                <Assistant
+                  key={version + subject}
+                  brief={b}
+                  news={refs.length ? refs : related.slice(0, 6)}
+                />
+              )}
               <h2>当日关联报道</h2>
               {list(related)}
             </>
           )}
-          {p === 8 && <SettingsPanel />}
+          {p === 8 &&
+            (free ? (
+              <section>
+                <h3>个人研究 · 免费模式</h3>
+                <p>
+                  本网站没有连接付费模型。可查阅已有译文、摘要和历史简报，勾选多篇报道进行对照，导出
+                  Word 或打印为 PDF。
+                </p>
+                <p>
+                  打开网站会尝试读取原公开仓库的新闻更新。若无法连接，保留本站内置档案。刷新只会重新读取数据，不触发抓取或付费翻译。
+                </p>
+                <p>实时翻译、AI 追问和付费模型测试已关闭。</p>
+              </section>
+            ) : (
+              <SettingsPanel />
+            ))}
         </div>
       </main>
       {detail.length > 0 && (
@@ -844,7 +869,7 @@ function App({
                 </section>
               ))}
             </div>
-            <Assistant news={detail} />
+            {!free && <Assistant news={detail} />}
           </div>
         </div>
       )}
@@ -858,5 +883,59 @@ const root = createRoot(document.getElementById("root")!);
 root.render("正在读取新闻库…");
 fetch("/library.json")
   .then((r) => r.json())
-  .then((d) => root.render(<App {...d} />))
+  .then(async (d) => {
+    root.render(<App {...d} />);
+    if (!free) return;
+    try {
+      const res = await fetch(
+        "https://raw.githubusercontent.com/73rrywahid-beep/arab-monitor/main/data.js",
+        { signal: AbortSignal.timeout(15000) },
+      );
+      if (!res.ok) return;
+      const data = JSON.parse(
+        (await res.text())
+          .replace(/^window\.DATA\s*=\s*/, "")
+          .replace(/;\s*$/, ""),
+      );
+      if (
+        typeof data.updated !== "string" ||
+        data.updated <= d.updated ||
+        !Array.isArray(data.items)
+      )
+        return;
+      const rows = new globalThis.Map<string, News>(
+        d.items.map((n: News) => [n.id, n]),
+      );
+      for (const n of data.items)
+        if (
+          [
+            "id",
+            "t",
+            "zh",
+            "m",
+            "s",
+            "c",
+            "d",
+            "tp",
+            "ts",
+            "l",
+            "u",
+            "ev",
+          ].every((k) => typeof n[k] === "string") &&
+          Array.isArray(n.ac) &&
+          Array.isArray(n.kp) &&
+          [...n.ac, ...n.kp].every((x) => typeof x === "string") &&
+          Number.isInteger(n.im) &&
+          /^https?:\/\//.test(n.u) &&
+          !rows.has(n.id)
+        )
+          rows.set(n.id, n);
+      const items = [...rows.values()].sort((a, b) => b.ts.localeCompare(a.ts));
+      root.render(
+        <App {...d} items={items} updated={data.updated + " · 公开仓库"} />,
+      );
+    } catch {
+      /* Offline fallback keeps the bundled archive. */
+    }
+  })
   .catch(() => root.render("新闻库加载失败，请刷新重试"));

@@ -1,3 +1,4 @@
+import os
 import shutil
 from playwright.sync_api import sync_playwright
 import zipfile, tempfile
@@ -7,10 +8,12 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         executable_path=shutil.which("chromium"), args=["--no-sandbox"]
     )
     p = b.new_page()
-    p.set_default_timeout(6500)
+    p.set_default_timeout(18000)
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
-    p.goto("http://localhost:5173")
+    calls = []
+    p.on("request", lambda r: calls.append(r.url))
+    p.goto(os.environ.get("TEST_URL", "http://localhost:5173"))
     p.locator("article").first.wait_for()
     for i in range(9):
         p.locator("aside button").nth(i).click()
@@ -38,12 +41,15 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         if i == 7:
             p.locator("input[type=search]").fill("غزة")
             p.locator("article").first.wait_for()
-    p.locator("nav button").last.click()
+    p.locator("nav button").nth(1).click()
     assert p.locator("html").get_attribute("data-mode") == "dark"
     p.set_viewport_size(dict(width=390, height=840))
     p.locator(".menu").click()
     p.locator("aside button").first.click()
     assert p.evaluate("document.body.scrollWidth") <= 390
+    if os.getenv("TEST_FREE"):
+        assert not any("/api/ai" in u for u in calls)
+        assert p.locator("aside").get_by_text("免费模式").count() == 1
     assert not errors, errors
     print("E2E PASS")
     b.close()

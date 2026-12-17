@@ -29,3 +29,9 @@ python monitor.py serve
 ## 复测
 
 激活虚拟环境，保持开发服务器运行，5000 端口需空闲。执行 `python -m playwright install chromium`、`npm test`、`python e2e.py`、`python e2e_auth.py`。测试用独立临时 Redis 进程。完整 Git 历史下先执行 `npm run build` 再运行 `python verify.py`。restore.py 仅用于从指定旧提交重建补充档案，部署不需要运行。工作流 verify.yml 会在 PR 中复测。
+
+## 当前个人免费部署
+
+[打开免费版](https://arab-monitor-v2.vercel.app)。独立 Vercel Hobby 项目，仅发布前端与公开数据。没有模型密钥、Redis 连接、服务端函数或自动触发采集的按钮。刷新时只读取原公开仓库 main 的 data.js，按 JSON 解析，追加未收录的新闻 ID。已有记录、模型简报和信源配置采用部署时快照。读取失败时显示内置库。若旧站的 Actions 原已配置付费模型，其独立费用不受此部署影响。
+
+免费构建与完整版共用源码。执行 node free-package.js，使用输出的独立目录作为 Vercel 项目根目录，框架选 Vite、构建命令 npm run build、输出目录 dist。构建从锁定提交下载原始档案并验证 SHA-256，上传目录不含 API。这个部署按文件发布，代码更新需要重新发布。线上测试可执行 TEST_URL=https://arab-monitor-v2.vercel.app TEST_FREE=1 python e2e.py。
