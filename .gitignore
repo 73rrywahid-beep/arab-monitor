@@ -1,0 +1,11 @@
+node_modules/
+.venv/
+*.rdb
+*.log
+dist/
+.env*
+!.env.example
+__pycache__/
+.vercel/
+/public/library.json
+data.json

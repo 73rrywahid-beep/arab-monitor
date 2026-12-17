@@ -21,7 +21,6 @@ jobs:
     timeout-minutes: 20
     env:
       TZ: Asia/Shanghai
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       TOPIC: ${{ github.event.inputs.topic }}
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +30,31 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Run
+        env:
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          CUSTOM_API_KEY: ${{ secrets.CUSTOM_API_KEY }}
+          DEFAULT_PROVIDER: ${{ vars.DEFAULT_PROVIDER || 'deepseek' }}
+          MONTHLY_USD: ${{ vars.MONTHLY_USD || '8' }}
+          MAX_CONCURRENT: ${{ vars.MAX_CONCURRENT || '4' }}
+          CUSTOM_BASE_URL: ${{ vars.CUSTOM_BASE_URL || '' }}
+          TOPIC_PROVIDER: ${{ vars.TOPIC_PROVIDER || '' }}
+          CLASSIFY_PROVIDER: ${{ vars.CLASSIFY_PROVIDER || '' }}
+          BRIEF_PROVIDER: ${{ vars.BRIEF_PROVIDER || '' }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || '' }}
+          OPENAI_IN: ${{ vars.OPENAI_IN || '2000000' }}
+          OPENAI_OUT: ${{ vars.OPENAI_OUT || '10000000' }}
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL || '' }}
+          DEEPSEEK_IN: ${{ vars.DEEPSEEK_IN || '2000000' }}
+          DEEPSEEK_OUT: ${{ vars.DEEPSEEK_OUT || '10000000' }}
+          LEGACY_MODEL: ${{ vars.LEGACY_MODEL || 'deepseek-flash' }}
+          LEGACY_IN: ${{ vars.LEGACY_IN || '2000000' }}
+          LEGACY_OUT: ${{ vars.LEGACY_OUT || '10000000' }}
+          CUSTOM_MODEL: ${{ vars.CUSTOM_MODEL || '' }}
+          CUSTOM_IN: ${{ vars.CUSTOM_IN || '2000000' }}
+          CUSTOM_OUT: ${{ vars.CUSTOM_OUT || '10000000' }}
         run: |
           if [ -n "$TOPIC" ]; then python monitor.py topic "$TOPIC"; else python monitor.py; fi
       - name: Commit data
