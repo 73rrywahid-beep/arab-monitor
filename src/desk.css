@@ -1,0 +1,94 @@
+.tools {
+  font-size: 13px;
+  color: var(--dim);
+  margin: 5px 0;
+}
+.tools > details {
+  display: inline;
+}
+.tools summary,
+.work summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+.tools > details > summary {
+  display: inline-block;
+}
+.tools button {
+  font-size: 13px;
+  padding: 3px 8px;
+}
+.tools textarea,
+.work textarea[aria-label] {
+  width: 98%;
+}
+.mapBoard {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  align-items: start;
+}
+.mapBoard > div {
+  flex: 1;
+  min-width: min(640px, 100%);
+  border: 1px solid var(--line);
+}
+.mapActions {
+  margin: 12px 0;
+}
+.situation section {
+  margin: 12px 0;
+}
+.work details {
+  overflow-wrap: anywhere;
+}
+html[data-mode="dark"] .mapBoard svg {
+  filter: invert(0.86) hue-rotate(169deg);
+}
+aside button {
+  padding-block: 7px !important;
+  margin: 2px 0 !important;
+}
+@media (max-width: 780px) {
+  .mapBoard {
+    flex-direction: column;
+  }
+  .mapBoard > div {
+    overflow: auto;
+    width: 100%;
+  }
+  .mapBoard svg {
+    min-width: 690px;
+  }
+}
+@page situation {
+  size: A4 landscape;
+  margin: 8mm;
+}
+@media print {
+  body.mapPrint {
+    page: situation;
+  }
+  body.mapPrint .work > .situation {
+    display: block !important;
+  }
+  body.mapPrint .situation > :not(.mapBoard),
+  body.mapPrint .work > :not(.situation) {
+    display: none !important;
+  }
+  body.mapPrint .mapBoard {
+    display: flex;
+    flex-direction: row;
+    overflow: visible;
+  }
+  body.mapPrint .mapBoard > div {
+    min-width: 0;
+    border: none;
+  }
+  body.mapPrint .mapBoard svg {
+    filter: none !important;
+    min-width: 0;
+    max-height: 186mm;
+  }
+}

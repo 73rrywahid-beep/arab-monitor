@@ -1,4 +1,4 @@
-// Prepare a self-contained upload directory, excluding API handlers and credentials.
+// Package the public V2 edition and read-only services without AI secrets.
 import fs from "node:fs";
 import path from "node:path";
 const out = fs.mkdtempSync(path.resolve("free-site-"));
@@ -10,6 +10,12 @@ for (const f of [
   "engines.py",
   ".python-version",
   "src/main.tsx",
+  "src/Desk.tsx",
+  "src/Situation.tsx",
+  "src/desk.css",
+  "src/catalog.json",
+  "src/gulf.json",
+  "api/catalog.py",
   "src/brief.ts",
   "src/Atlas.tsx",
   "src/Reader.tsx",

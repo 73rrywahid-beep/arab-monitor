@@ -1,3 +1,4 @@
+import { Desk, Tools } from "./Desk";
 import { heads, reportTask, useAnswer, shelf } from "./Exchange";
 import { Reader } from "./Reader";
 import { Atlas } from "./Atlas";
@@ -64,6 +65,13 @@ const pages = [
   free ? "免费模式" : "模型与额度",
   "区域热度地图",
   "已保存",
+  "今日也门局势图",
+  "霍尔木兹海峡形势图",
+  "研究文献库",
+  "对华影响",
+  "研究工作区",
+  "信源档案",
+  "事件综述",
 ];
 const icons = [
   Globe2,
@@ -77,6 +85,13 @@ const icons = [
   Settings,
   MapPinned,
   FileText,
+  MapPinned,
+  MapPinned,
+  FileText,
+  Globe2,
+  Layers,
+  Radio,
+  CalendarDays,
 ];
 const repository =
   import.meta.env.VITE_REPOSITORY || "73rrywahid-beep/arab-monitor";
@@ -436,6 +451,7 @@ function App({
             <div className="summary" dir="auto">
               {n.s}
             </div>
+            <Tools n={n} />
           </div>
           <button className="detailBtn" onClick={() => Read(n)}>
             详情
@@ -633,9 +649,8 @@ function App({
                   </button>
                 ))}
               </section>
-              <button className="mapJump" onClick={() => go(9)}>
-                <MapPinned size={18} /> 区域热度地图　按国家、主题和日期查阅报道
-                →
+              <button className="mapJump" onClick={() => go(11)}>
+                <MapPinned size={18} /> 局势地图　也门、霍尔木兹海峡与中东热度 →
               </button>
               <div className="grid">
                 {bars("国家", day)}
@@ -767,6 +782,22 @@ function App({
             </>
           )}
           {p === 10 && <Shelf read={Read} />}
+          {(p === 0 || p === 9 || p === 11 || p === 12) && (
+            <div>
+              {[11, 12, 9].map((i) => (
+                <button
+                  key={i}
+                  className={p === i ? "on" : ""}
+                  onClick={() => go(i)}
+                >
+                  {pages[i]}
+                </button>
+              ))}
+            </div>
+          )}
+          {p >= 11 && (
+            <Desk key={p} items={items} list={list} p={p} word={word} go={go} />
+          )}
           {p === 9 && <Atlas items={items} list={list} />}
           {p === 5 && (
             <section>

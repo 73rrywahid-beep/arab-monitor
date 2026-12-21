@@ -24,7 +24,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
             p.locator("[role=dialog]").wait_for()
             p.keyboard.press("Escape")
             for j in range(2):
-                p.locator("article input").nth(j).check()
+                p.locator("article input[type=checkbox]").nth(j).check()
             p.locator(".tray button").first.click()
             assert p.locator(".dialog .grid section").count() == 2
             p.keyboard.press("Escape")

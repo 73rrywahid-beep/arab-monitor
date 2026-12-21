@@ -534,6 +534,8 @@ if __name__ == "__main__":
     elif cmd == "serve":
         from api.ai import app
         from api.read import read
+        from api.catalog import catalog
+        app.add_url_rule("/api/catalog", view_func=catalog)
         app.add_url_rule("/api/read",view_func=read)
 
         app.run(host="127.0.0.1", port=5000)
