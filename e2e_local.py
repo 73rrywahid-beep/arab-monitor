@@ -35,7 +35,7 @@ with sync_playwright() as pw:
             assert "报道的来源是什么？" in clip and "[1]" in clip
     p.keyboard.press("Escape")
     for i in range(2):
-        p.locator("article input").nth(i).check()
+        p.locator("article input[type=checkbox]").nth(i).check()
     p.locator(".tray button").first.click()
     assert p.locator(".dialog .local small a").count() == 2
     p.keyboard.press("Escape")

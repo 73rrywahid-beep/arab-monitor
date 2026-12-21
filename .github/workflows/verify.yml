@@ -23,7 +23,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m unittest discover && python verify.py
       - if: github.event_name == 'pull_request'
-        run: python verify_feed.py "${{ github.event.pull_request.base.sha }}"
+        run: python verify_feed.py refs/remotes/origin/main
       - run: python -m playwright install --with-deps chromium
       - run: |
           npm run dev &
