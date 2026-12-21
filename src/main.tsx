@@ -1,3 +1,4 @@
+import { rank, Rubric } from "./Trust";
 import { Desk, Tools } from "./Desk";
 import { heads, reportTask, useAnswer, shelf } from "./Exchange";
 import { Reader } from "./Reader";
@@ -818,6 +819,7 @@ function App({
                   编辑采集配置 ↗
                 </a>
               </p>
+              <Rubric />
               <table>
                 <tbody>
                   {[...feeds]
@@ -842,7 +844,7 @@ function App({
                           {f.c} · {f.l}
                         </td>
                         <td>
-                          {f.ty} · {f.t}
+                          {f.ty} {rank(f.n) && " · 信源 " + rank(f.n)}
                         </td>
                         <td>
                           <a href={f.u}>RSS</a>

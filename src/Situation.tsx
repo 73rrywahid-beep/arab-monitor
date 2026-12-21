@@ -1,4 +1,5 @@
-import { useState as use, useRef } from "react";
+import { usePan } from "./Pan";
+import { useState as use } from "react";
 import geo from "./gulf.json";
 import {
   edit,
@@ -193,172 +194,178 @@ function Chart({
       style={{ width: "100%", display: "block", fontFamily: "sans-serif" }}
     >
       <rect width="960" height="708" fill="#d2e6ee" />
-      <g
-        transform={
-          "scale(" + scale + " " + sy + ") translate(" + -x + " " + y + ")"
-        }
-      >
-        {geo[0].map(([k, d]) => (
-          <path
-            key={k}
-            d={d}
-            fill={k === "Yemen" ? "#f6efdb" : "#f0eee7"}
-            stroke="#93a5ad"
-            strokeWidth={1 / scale}
-          />
-        ))}
-        {mode === 0 &&
-          geo[1].map(([k, d], i) => (
-            <path
-              key={i}
-              d={d}
-              fill="transparent"
-              stroke="#acafa3"
-              strokeWidth={0.85 / scale}
-            >
-              <title>{k}</title>
-            </path>
-          ))}
-        {history && mode === 0 && (
-          <>
-            {[
-              [44.21, 15.35, 0.5, 1],
-              [43.25, 13.4, 0.36, 1],
-              [44.02, 13.58, 0.32, 2],
-              [45.03, 12.79, 0.23, 0],
-            ].map(
-              ([a, b, r, i], j) =>
-                day >= evidence[j === 3 ? 4 : j][0] && (
-                  <circle
-                    key={a}
-                    cx={a}
-                    cy={-b}
-                    r={r}
-                    fill={palette[i]}
-                    fillOpacity=".34"
-                    stroke={palette[i]}
-                    strokeDasharray=".08 .05"
-                    strokeWidth=".025"
-                  />
-                ),
-            )}
-            {day >= "2026-10-14" && (
-              <path
-                d="M43.24 -13.47L43.8 -13.56l-.14 -.07m.14 .07l-.1 .12"
-                fill="none"
-                stroke="#994a2e"
-                strokeWidth=".05"
-              />
-            )}
-          </>
-        )}
-      </g>
-      {(
-        [
-          [42, 18.94, "沙特阿拉伯", "السعودية", "Saudi Arabia"],
-          [51, 15.6, "也门", "اليمن", "Yemen"],
-          [57.85, 27.48, "伊朗", "إيران", "Iran", "ایران"],
-          [54.92, 24.67, "阿联酋", "الإمارات", "UAE"],
-          [56.9, 23, "阿曼", "عمان", "Oman"],
-          [40, 16, "红海", "البحر الأحمر", "Red Sea"],
-          [53, 12, "阿拉伯海", "بحر العرب", "Arabian Sea"],
-        ] as [number, number, string, string, string, string?][]
-      ).map(([a, b, c, d, e, f]) => (
-        <text
-          key={c}
-          x={(a - x) * scale}
-          y={(y - b) * sy}
-          fill="#647c88"
-          fontSize="21"
-          textAnchor="middle"
+      <g data-plane="">
+        <g
+          transform={
+            "scale(" + scale + " " + sy + ") translate(" + -x + " " + y + ")"
+          }
         >
-          {[c + " " + d, c, d, e, f || d][lang]}
-        </text>
-      ))}
-      {points
-        .sort((a, b) => b.number - a.number)
-        .map(({ p, x: a, y: b, number }, i) => {
-          if (!number && (mode === 3 || mode === 2) && i >= 10) return null;
-          const slots: number[][] = [];
-          for (let x = 82; x <= 888; x += 20)
-            for (let y = 80; y <= 568; y += 22) {
-              if (
-                labels.some(
-                  ([m, n]) => Math.abs(x - m) < 155 && Math.abs(y - n) < 43,
-                )
-              )
-                continue;
-              if (
-                points.some(
-                  (o) => Math.abs(x - o.x) < 84 && Math.abs(y - o.y) < 31,
-                )
-              )
-                continue;
-              slots.push([x, y]);
-            }
-          const dist = ([x, y]: number[]) => Math.hypot(a - x, b - y);
-          const [tx, ty] = slots.sort((u, v) => dist(u) - dist(v))[0] || [a, b];
-          labels.push([tx, ty]);
-          const color =
-            focus === p[0] ? "#8b2434" : number ? "#b34827" : "#546d7b";
-          return (
-            <g
-              key={p[0]}
-              tabIndex={0}
-              role="button"
-              aria-label={p[0] + " " + number + " 篇"}
-              style={{ cursor: "pointer" }}
-              onClick={() => select(p[0])}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") select(p[0]);
-              }}
-            >
+          {geo[0].map(([k, d]) => (
+            <path
+              key={k}
+              d={d}
+              fill={k === "Yemen" ? "#f6efdb" : "#f0eee7"}
+              stroke="#93a5ad"
+              strokeWidth={1 / scale}
+            />
+          ))}
+          {mode === 0 &&
+            geo[1].map(([k, d], i) => (
               <path
-                d={"M" + a + " " + b + "L" + tx + " " + ty}
-                stroke={color}
-                fill="none"
-              />
-              <circle
-                cx={a}
-                cy={b}
-                r={number ? 8 : 4}
-                fill={color}
-                stroke="white"
-                strokeWidth={2}
-              />
-              <rect
-                x={tx - 74}
-                y={ty - 19}
-                rx={4}
-                width="148"
-                height="40"
-                fill={number ? color : "#fff"}
-                fillOpacity=".94"
-              />
-              <text
-                x={tx}
-                y={ty + (lang ? 5 : -2)}
-                fontSize="15"
-                fontWeight="bold"
-                fill={number ? "#fff" : color}
-                textAnchor="middle"
+                key={i}
+                d={d}
+                fill="transparent"
+                stroke="#acafa3"
+                strokeWidth={0.85 / scale}
               >
-                {[p[0], p[0], p[1], p[2], p[6] || p[1]][lang]} {number || ""}
-              </text>
-              {!lang && (
+                <title>{k}</title>
+              </path>
+            ))}
+          {history && mode === 0 && (
+            <>
+              {[
+                [44.21, 15.35, 0.5, 1],
+                [43.25, 13.4, 0.36, 1],
+                [44.02, 13.58, 0.32, 2],
+                [45.03, 12.79, 0.23, 0],
+              ].map(
+                ([a, b, r, i], j) =>
+                  day >= evidence[j === 3 ? 4 : j][0] && (
+                    <circle
+                      key={a}
+                      cx={a}
+                      cy={-b}
+                      r={r}
+                      fill={palette[i]}
+                      fillOpacity=".34"
+                      stroke={palette[i]}
+                      strokeDasharray=".08 .05"
+                      strokeWidth=".025"
+                    />
+                  ),
+              )}
+              {day >= "2026-10-14" && (
+                <path
+                  d="M43.24 -13.47L43.8 -13.56l-.14 -.07m.14 .07l-.1 .12"
+                  fill="none"
+                  stroke="#994a2e"
+                  strokeWidth=".05"
+                />
+              )}
+            </>
+          )}
+        </g>
+        {(
+          [
+            [42, 18.94, "沙特阿拉伯", "السعودية", "Saudi Arabia"],
+            [51, 15.6, "也门", "اليمن", "Yemen"],
+            [57.85, 27.48, "伊朗", "إيران", "Iran", "ایران"],
+            [54.92, 24.67, "阿联酋", "الإمارات", "UAE"],
+            [56.9, 23, "阿曼", "عمان", "Oman"],
+            [40, 16, "红海", "البحر الأحمر", "Red Sea"],
+            [53, 12, "阿拉伯海", "بحر العرب", "Arabian Sea"],
+          ] as [number, number, string, string, string, string?][]
+        ).map(([a, b, c, d, e, f]) => (
+          <text
+            key={c}
+            x={(a - x) * scale}
+            y={(y - b) * sy}
+            fill="#647c88"
+            fontSize="21"
+            textAnchor="middle"
+          >
+            {[c + " " + d, c, d, e, f || d][lang]}
+          </text>
+        ))}
+        {points
+          .sort((a, b) => b.number - a.number)
+          .map(({ p, x: a, y: b, number }, i) => {
+            if (!number && (mode === 3 || mode === 2) && i >= 10) return null;
+            const slots: number[][] = [];
+            for (let x = 82; x <= 888; x += 20)
+              for (let y = 80; y <= 568; y += 22) {
+                if (
+                  labels.some(
+                    ([m, n]) => Math.abs(x - m) < 155 && Math.abs(y - n) < 43,
+                  )
+                )
+                  continue;
+                if (
+                  points.some(
+                    (o) => Math.abs(x - o.x) < 84 && Math.abs(y - o.y) < 31,
+                  )
+                )
+                  continue;
+                slots.push([x, y]);
+              }
+            const dist = ([x, y]: number[]) => Math.hypot(a - x, b - y);
+            const [tx, ty] = slots.sort((u, v) => dist(u) - dist(v))[0] || [
+              a,
+              b,
+            ];
+            labels.push([tx, ty]);
+            const color =
+              focus === p[0] ? "#8b2434" : number ? "#b34827" : "#546d7b";
+            return (
+              <g
+                key={p[0]}
+                data-anchor={a + " " + b}
+                tabIndex={0}
+                role="button"
+                aria-label={p[0] + " " + number + " 篇"}
+                style={{ cursor: "pointer" }}
+                onClick={() => select(p[0])}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") select(p[0]);
+                }}
+              >
+                <path
+                  d={"M" + a + " " + b + "L" + tx + " " + ty}
+                  stroke={color}
+                  fill="none"
+                />
+                <circle
+                  cx={a}
+                  cy={b}
+                  r={number ? 8 : 4}
+                  fill={color}
+                  stroke="white"
+                  strokeWidth={2}
+                />
+                <rect
+                  x={tx - 74}
+                  y={ty - 19}
+                  rx={4}
+                  width="148"
+                  height="40"
+                  fill={number ? color : "#fff"}
+                  fillOpacity=".94"
+                />
                 <text
                   x={tx}
-                  y={ty + 15}
-                  fontSize="14"
+                  y={ty + (lang ? 5 : -2)}
+                  fontSize="15"
+                  fontWeight="bold"
                   fill={number ? "#fff" : color}
                   textAnchor="middle"
                 >
-                  {p[1]}
+                  {[p[0], p[0], p[1], p[2], p[6] || p[1]][lang]} {number || ""}
                 </text>
-              )}
-            </g>
-          );
-        })}
+                {!lang && (
+                  <text
+                    x={tx}
+                    y={ty + 15}
+                    fontSize="14"
+                    fill={number ? "#fff" : color}
+                    textAnchor="middle"
+                  >
+                    {p[1]}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+      </g>
       <rect width="960" height="52" fill="#152f48" />
       <text x="22" y="34" fill="white" fontSize="22">
         {main}　 /　{day}　·　{rows.length} 篇
@@ -451,7 +458,7 @@ export function Situation({
     [history, H] = use(params.get("history") !== "0"),
     [err, E] = use("");
   const [joint, J] = use(params.get("joint") === "1");
-  const board = useRef<HTMLDivElement>(null);
+  const { root: board, controls } = usePan(960, 52, 591, mode);
   const b = useBook();
   const match = (n: Paper) =>
     ((joint || isY) &&
@@ -649,6 +656,7 @@ export function Situation({
           )}
         </div>
       </section>
+      {controls}
       <div className="mapBoard" ref={board}>
         {dates.map((d) => (
           <div key={d}>

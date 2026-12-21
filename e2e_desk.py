@@ -65,11 +65,12 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
             expect(p.locator(".work")).to_contain_text("专题测试")
             expect(p.get_by_label("研究笔记").first).to_have_value("核验笔记")
         if i == 16:
-            row = p.locator("article").first
-            row.locator("summary").first.click()
-            row.locator("[name=score]").fill("75")
-            row.locator("[name=note]").fill("测试评价")
-            row.get_by_text("记录评价", exact=True).click()
-            expect(row).to_contain_text("B 75")
+            expect(p.locator("article .basis")).to_have_count(9)
+            assert p.locator("input[name=score]").count() == 0
+            assert "待评" not in p.locator(".work").inner_text()
+            assert (
+                p.locator(".work details summary").filter(has_text="信源 ").count()
+                >= 29
+            )
     assert not errors, errors
     b.close()

@@ -1,3 +1,4 @@
+import { BasisText, channels, rank, Rubric, sourceURLs } from "./Trust";
 import { useState as use, useEffect, useSyncExternalStore } from "react";
 import type { News } from "./main";
 import seed from "./catalog.json";
@@ -74,121 +75,6 @@ const kind = (n: Paper) =>
     : /声称|宣布|发言人|声明|表示|称/.test(n.zh)
       ? "媒体转述"
       : "新闻报道");
-const grade = (v?: number) =>
-  v == null
-    ? "U 待评"
-    : (v >= 90 ? "A" : v >= 75 ? "B" : v >= 60 ? "C" : v >= 40 ? "D" : "E") +
-      " " +
-      v;
-function ReviewBox({ name }: { name: string }) {
-  const factors = name.startsWith("机构")
-    ? [
-        "机构透明度",
-        "历史纠错",
-        "原始证据",
-        "研究方法",
-        "领域专业性",
-        "可追溯性",
-      ]
-    : [
-        "原始凭据",
-        "独立佐证",
-        "时地核对",
-        "不同立场对照",
-        "数字口径",
-        "来源追溯",
-      ];
-  const weights = [20, 25, 20, 15, 15, 5];
-  const b = useBook(),
-    history = b.reviews[name] || [];
-  return (
-    <details>
-      <summary>
-        {name} · {grade(history[0]?.score)}
-      </summary>
-      <small>
-        {name.startsWith("机构")
-          ? "核对透明度、历史纠错、方法与专业性"
-          : "核对原始文件、独立佐证、冲突说法与日期"}
-        。个人评价，不代表事实概率。
-      </small>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = e.currentTarget,
-            d = new FormData(f);
-          if (!String(d.get("note")).trim()) return;
-          edit((x) => {
-            x.reviews[name] = [
-              {
-                score: Number(d.get("score")),
-                note: String(d.get("note")),
-                at: new Date().toISOString(),
-              },
-              ...history,
-            ];
-          });
-          f.reset();
-        }}
-      >
-        <details>
-          <summary>按六项依据辅助评分</summary>
-          {factors.map((v, i) => (
-            <label key={v}>
-              {v} · {weights[i]}%
-              <select name={"axis" + i}>
-                <option value="">未核实</option>
-                <option value="0">不足</option>
-                <option value="0.5">部分满足</option>
-                <option value="1">充分</option>
-              </select>
-            </label>
-          ))}
-          <button
-            type="button"
-            onClick={(e) => {
-              const form = e.currentTarget.form!,
-                data = new FormData(form);
-              const parts = factors.map((v, i) => data.get("axis" + i));
-              if (parts.some((v) => !v))
-                return alert("有未核实项，建议先保留待评。");
-              const score = weights.reduce(
-                (a, w, i) => a + w * Number(parts[i]),
-                0,
-              );
-              (form.elements.namedItem("score") as HTMLInputElement).value =
-                String(Math.round(score));
-              const note = form.elements.namedItem("note") as HTMLInputElement;
-              note.value =
-                factors
-                  .map((t, i) => t + Number(parts[i]) * 100 + "%")
-                  .join("、") +
-                "。" +
-                note.value;
-            }}
-          >
-            计算并填入分数
-          </button>
-        </details>
-        <input
-          name="score"
-          type="number"
-          required
-          min="0"
-          max="100"
-          placeholder="0–100"
-        />
-        <input name="note" required placeholder="评价依据或修正理由" />
-        <button>记录评价</button>
-      </form>
-      {history.map((h) => (
-        <p key={h.at}>
-          {h.at.slice(0, 10)} · {grade(h.score)}　{h.note}
-        </p>
-      ))}
-    </details>
-  );
-}
 export function Note({ id }: { id: string }) {
   const b = useBook();
   return (
@@ -219,11 +105,16 @@ export function Tools({ n }: { n: Paper }) {
       </button>
       <details>
         <summary>
-          {kind(n)} · 消息 {grade(b.reviews[n.id]?.[0]?.score)} · 信源{" "}
-          {grade(b.reviews["机构 " + n.m]?.[0]?.score)}　评价与笔记
+          {kind(n)} {rank(n.m) && " · 信源 " + rank(n.m)}　依据与笔记
         </summary>
-        <ReviewBox name={n.id} />
-        <ReviewBox name={"机构 " + n.m} />
+        <BasisText name={n.m} />
+        {(/声称|宣布|发言人|表示|称/.test(n.zh) || !n.d) && (
+          <small>
+            {!n.d
+              ? "未列发布日期，不能认定为当日事实。"
+              : "含引述或单方表态，需另核实事件本身。"}
+          </small>
+        )}
         <Note id={n.id} />
       </details>
     </div>
@@ -617,10 +508,8 @@ export function Desk(props: Props & { p: number; go: (p: number) => void }) {
   if (p === 16)
     return (
       <section>
-        <p>
-          最近一次成功读取的时间按本机时区显示。U
-          表示缺少评分依据。点击机构展开评价历史，评分不会自动传递给单条消息。
-        </p>
+        <Rubric />
+        <p>以下时间为最近一次成功读取时间，按本机时区显示。</p>
         {sources.map((s) => (
           <article key={s.m}>
             <div>
@@ -632,21 +521,24 @@ export function Desk(props: Props & { p: number; go: (p: number) => void }) {
                 {s.online ? "接口数据" : "部署快照"} ·{" "}
                 {new Date(s.checked).toLocaleString()}
               </small>
-              <ReviewBox name={"机构 " + s.m} />
+              <BasisText name={s.m} />
               <Note id={"机构 " + s.m} />
             </div>
           </article>
         ))}
         <h3>其他媒体与立场记录</h3>
         {search}
-        {[...new Set(items.map((n) => n.m))]
+        {[...new Set([...channels, ...items.map((n) => n.m)])]
           .filter((m) => m.toLowerCase().includes(q.toLowerCase()))
           .map((m) => (
             <details key={m}>
               <summary>
-                {m} · {grade(b.reviews["机构 " + m]?.[0]?.score)}
+                {m} {rank(m) && " · 信源 " + rank(m)}
               </summary>
-              <ReviewBox name={"机构 " + m} />
+              <BasisText name={m} />
+              <a href={sourceURLs.get(m)} target="_blank" rel="noreferrer">
+                查看来源 ↗
+              </a>
               <Note id={"机构 " + m} />
             </details>
           ))}

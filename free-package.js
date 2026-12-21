@@ -11,6 +11,8 @@ for (const f of [
   ".python-version",
   "src/main.tsx",
   "src/Desk.tsx",
+  "src/Pan.tsx",
+  "src/Trust.tsx",
   "src/Situation.tsx",
   "src/desk.css",
   "src/catalog.json",

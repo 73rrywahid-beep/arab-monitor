@@ -1,3 +1,4 @@
+import { usePan } from "./Pan";
 import { useState, type ReactNode } from "react";
 import type { News } from "./main";
 import borders from "./borders.json";
@@ -65,6 +66,7 @@ export function Atlas({
   items: News[];
   list: (a: News[]) => ReactNode;
 }) {
+  const { root, controls } = usePan(980, 0, 550);
   const [region, R] = useState(""),
     [country, C] = useState(""),
     [topic, T] = useState(""),
@@ -159,57 +161,60 @@ export function Atlas({
             </select>
           </div>
         </div>
-        <div className="geo">
+        {controls}
+        <div ref={root} className="geo">
           <svg viewBox="0 0 980 550" aria-label="国家报道数量分布">
-            {Object.entries(borders)
-              .filter(
-                ([k]) => !countries.some((c) => c.id === k) && k !== "SOL",
-              )
-              .map(([id, d]) => (
-                <path key={id} d={d} fill="#d7e0e4" />
-              ))}
-            {countries.map(({ id, name, region: r }) => {
-              const num = counts.get(name) || 0;
-              const label = labels[id];
-              return (
-                <g
-                  key={id}
-                  role="button"
-                  aria-label={name + " " + num + "篇"}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") select(r, name);
-                  }}
-                  onClick={() => select(r, name)}
-                  opacity={region && r !== region ? 0.45 : 1}
-                >
-                  <title>
-                    {name} · {num} 篇
-                  </title>
-                  <path
-                    d={
-                      borders[id as keyof typeof borders] +
-                      (id === "SOM" ? borders.SOL : "")
-                    }
-                    fill={palette[bucket(num)]}
-                    className={country === name ? "picked" : ""}
-                  />
-                  {label && (
-                    <text
-                      x={label[0]}
-                      y={label[1]}
-                      textAnchor="middle"
-                      fill={bucket(num) > 2 ? "white" : "#132f45"}
-                    >
-                      {name}
-                      <tspan x={label[0]} dy="15">
-                        {num}
-                      </tspan>
-                    </text>
-                  )}
-                </g>
-              );
-            })}
+            <g data-plane="">
+              {Object.entries(borders)
+                .filter(
+                  ([k]) => !countries.some((c) => c.id === k) && k !== "SOL",
+                )
+                .map(([id, d]) => (
+                  <path key={id} d={d} fill="#d7e0e4" />
+                ))}
+              {countries.map(({ id, name, region: r }) => {
+                const num = counts.get(name) || 0;
+                const label = labels[id];
+                return (
+                  <g
+                    key={id}
+                    role="button"
+                    aria-label={name + " " + num + "篇"}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") select(r, name);
+                    }}
+                    onClick={() => select(r, name)}
+                    opacity={region && r !== region ? 0.45 : 1}
+                  >
+                    <title>
+                      {name} · {num} 篇
+                    </title>
+                    <path
+                      d={
+                        borders[id as keyof typeof borders] +
+                        (id === "SOM" ? borders.SOL : "")
+                      }
+                      fill={palette[bucket(num)]}
+                      className={country === name ? "picked" : ""}
+                    />
+                    {label && (
+                      <text
+                        x={label[0]}
+                        y={label[1]}
+                        textAnchor="middle"
+                        fill={bucket(num) > 2 ? "white" : "#132f45"}
+                      >
+                        {name}
+                        <tspan x={label[0]} dy="15">
+                          {num}
+                        </tspan>
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
           </svg>
         </div>
         <div className="legend">
