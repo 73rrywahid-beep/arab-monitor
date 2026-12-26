@@ -1,0 +1,9 @@
+.env*
+**/__pycache__
+.venv
+.git
+node_modules
+dist
+test_system.py
+e2e_auth.py
+e2e.py
