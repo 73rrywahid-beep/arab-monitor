@@ -1,0 +1,160 @@
+.tools {
+  font-size: 13px;
+  color: var(--dim);
+  margin: 5px 0;
+}
+.tools > details {
+  display: inline;
+}
+.tools summary,
+.work summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+.tools > details > summary {
+  display: inline-block;
+}
+.tools button {
+  font-size: 13px;
+  padding: 3px 8px;
+}
+.tools textarea,
+.work textarea[aria-label] {
+  width: 98%;
+}
+.mapBoard {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  align-items: start;
+}
+.mapBoard > div {
+  flex: 1;
+  min-width: min(640px, 100%);
+  border: 1px solid var(--line);
+}
+.mapActions {
+  margin: 12px 0;
+}
+.situation section {
+  margin: 12px 0;
+}
+.work details {
+  overflow-wrap: anywhere;
+}
+html[data-mode="dark"] .mapBoard svg {
+  filter: invert(0.86) hue-rotate(169deg);
+}
+aside button {
+  padding-block: 7px !important;
+  margin: 2px 0 !important;
+}
+@media (max-width: 780px) {
+  .mapBoard {
+    flex-direction: column;
+  }
+  .mapBoard > div {
+    overflow: auto;
+    width: 100%;
+  }
+  .mapBoard svg {
+    min-width: 690px;
+  }
+}
+@page situation {
+  size: A4 landscape;
+  margin: 8mm;
+}
+@media print {
+  body.mapPrint {
+    page: situation;
+  }
+  body.mapPrint .work > .situation {
+    display: block !important;
+  }
+  body.mapPrint .situation > :not(.mapBoard),
+  body.mapPrint .work > :not(.situation) {
+    display: none !important;
+  }
+  body.mapPrint .mapBoard {
+    display: flex;
+    flex-direction: row;
+    overflow: visible;
+  }
+  body.mapPrint .mapBoard > div {
+    min-width: 0;
+    border: none;
+  }
+  body.mapPrint .mapBoard svg {
+    filter: none !important;
+    min-width: 0;
+    max-height: 186mm;
+  }
+}
+.panTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+.panTools output {
+  min-width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.panTools button {
+  min-width: 42px;
+  font-weight: 600;
+}
+body .mapBoard svg,
+body .geo svg {
+  min-width: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  max-height: none;
+}
+body .mapBoard svg:active,
+body .geo svg:active {
+  cursor: grabbing;
+}
+body .mapBoard > div {
+  min-width: 0;
+  flex: 1 1 0;
+}
+body .geo [data-plane] {
+  cursor: grab;
+}
+body .geo [data-plane]:hover path {
+  stroke: #fff;
+  stroke-width: 0.9;
+}
+body .geo [data-plane] g:is(:hover, :focus) path,
+body .geo [data-plane] g path.picked {
+  stroke: #d18714;
+  stroke-width: 3;
+}
+@media (max-width: 780px) {
+  body .mapBoard > div {
+    flex: auto;
+  }
+}
+@media print {
+  .panTools {
+    display: none;
+  }
+}
+.basis,
+.rubric {
+  padding: 10px 14px;
+  background: var(--bg);
+  border-left: 3px solid var(--accent);
+  margin: 8px 0;
+  line-height: 1.8;
+  font-size: 14px;
+}
+.basis strong {
+  color: var(--accent);
+}
